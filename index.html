@@ -125,6 +125,26 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
 .track p b{color:var(--text);font-weight:500}
 .track.max p b{color:var(--yellow)}
 
+/* follow-up */
+#follow .summary{margin-top:18px}
+.fbar{display:flex;gap:3px;height:10px;margin-top:22px;transform-origin:0 50%;animation:wipe .9s cubic-bezier(.2,.8,.2,1) both}
+@keyframes wipe{from{transform:scaleX(0)}}
+.fbar i{min-width:6px;border-radius:3px;background:var(--c)}
+#f-legend{flex-wrap:wrap;gap:8px 18px;margin-top:12px}
+#f-legend b{margin-left:6px;color:var(--fg);font-weight:600;font-variant-numeric:tabular-nums}
+.fcols{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:30px;margin-top:30px;align-items:start}
+.frow{padding:12px 8px;margin:0 -8px;border-bottom:1px solid var(--line);border-radius:4px;transition:background .15s}
+.frow:hover{background:rgba(255,255,255,.025)}
+.ftop{display:flex;align-items:baseline;gap:8px;min-width:0}
+.ftop b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--fg);font-size:14px;font-weight:500}
+.ftop a{flex:none;color:var(--dim);font-size:12.5px;transition:color .15s}
+.ftop a:hover{color:var(--green)}
+.due{flex:none;margin-left:auto;padding:1px 8px;border-radius:999px;background:rgba(255,255,255,.07);color:var(--text);font-size:11px;font-weight:500;white-space:nowrap}
+.due.late{background:rgba(240,128,110,.14);color:var(--coral)}
+.frow p{margin-top:5px;color:var(--text);font-size:12.5px;line-height:1.45}
+.frow .mail{display:inline-block;margin-top:8px;vertical-align:top}
+.kpi.go{cursor:pointer}.kpi.go:hover span{color:var(--green)}
+
 /* replies */
 .group{margin-top:30px}
 .group:first-child{margin-top:0}
@@ -154,6 +174,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   .charts{grid-template-columns:1fr 1fr}.charts .chart:last-child{grid-column:1/-1}
   .tracks{grid-template-columns:repeat(3,minmax(0,1fr))}
   .row{grid-template-columns:170px minmax(0,1fr)}.next{grid-column:2}
+  .fcols{grid-template-columns:1fr 1fr}
 }
 @media (max-width:640px){
   .wrap{padding:10px 10px 48px}
@@ -177,6 +198,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   .track{padding:12px 12px 13px}.track strong{font-size:22px}
   .track:last-child{grid-column:1/-1}
   .row{grid-template-columns:1fr;gap:7px;padding:12px 8px}
+  .fcols{grid-template-columns:1fr;gap:26px;margin-top:24px}
   .next{grid-column:1}
   .who{display:flex;align-items:baseline;gap:8px}.who b{flex:none;max-width:60%}
 }
@@ -216,7 +238,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
         <div class="kpi"><label>DMs sent</label><strong data-k="sent">0</strong><span id="k-sent-sub"></span></div>
         <div class="kpi"><label>Reply rate</label><strong data-k="rate" data-suffix="%">0%</strong><span id="k-rate-sub"></span></div>
         <div class="kpi"><label>Real conversations</label><strong data-k="real">0</strong><span id="k-real-sub"></span></div>
-        <div class="kpi"><label>Leads to chase</label><strong data-k="leads">0</strong><span id="k-leads-sub"></span></div>
+        <div class="kpi go" id="k-leads" data-tip="Jump to the follow-up list"><label>Leads to chase</label><strong data-k="leads">0</strong><span id="k-leads-sub"></span></div>
       </div>
       <div class="charts">
         <div class="chart"><h2>DMs sent over time</h2><div class="plot" id="c-line"></div></div>
@@ -226,6 +248,13 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
       <div class="section">
         <div class="section-head"><h2>Milestones</h2><p>1 XP per DM, 5 per reply, 20 per real conversation</p></div>
         <div class="tracks" id="tracks"></div>
+      </div>
+      <div class="section" id="follow">
+        <div class="section-head"><h2>Follow-up</h2><p>what each lead needs from you next</p></div>
+        <p class="summary" id="f-sum"></p>
+        <div class="fbar" id="f-bar"></div>
+        <div class="legend" id="f-legend"></div>
+        <div class="fcols" id="f-cols"></div>
       </div>
     </section>
 
@@ -418,6 +447,37 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
     lineChart($('c-line'), rows); barChart($('c-bars'), rows); treeMap($('c-tree'), rows);
   }
 
+  /* ---------- follow-up ---------- */
+  function drawFollow() {
+    const acts = [['talk', 'Reply or book a call', 'var(--green)', 'to reply to or call', 'Reply in the DM thread and offer a call'], ['deal', 'Deal in progress', 'var(--yellow)', 'deals to keep moving', 'Keep the deal moving'], ['email', 'Email a pitch', 'var(--blue)', 'email pitches to send', 'Send the email pitch'], ['apply', 'Fill in a form', 'var(--coral)', 'forms to fill in', 'Fill in their collab form']];
+    const groups = acts.map(([id, name, c, phrase, fallback]) => ({ id, name, c, phrase, fallback, rows: deals.filter((d) => d.lane === id) })).filter((g) => g.rows.length);
+    const total = groups.reduce((a, g) => a + g.rows.length, 0);
+    if (!total) { $('follow').style.display = 'none'; return; }
+    const late = (r) => r.nextDate && today && r.nextDate < today;
+    const overdue = groups.reduce((a, g) => a + g.rows.filter(late).length, 0);
+    const parts = groups.map((g) => '<b>' + g.rows.length + '</b> ' + g.phrase);
+    $('f-sum').innerHTML = '<b>' + total + '</b> ' + (total === 1 ? 'brand is' : 'brands are') + ' waiting on you: ' + (parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0]) + '.' + (overdue ? ' <b>' + overdue + '</b> ' + (overdue === 1 ? 'is' : 'are') + ' past the date you set.' : '');
+    $('f-bar').innerHTML = groups.map((g) => '<i style="--c:' + g.c + ';flex:' + g.rows.length + ' 0 0" data-tip="' + esc(g.name + ': ' + g.rows.length + ' of ' + total + ' (' + pct(g.rows.length, total) + '%)') + '"></i>').join('');
+    $('f-legend').innerHTML = groups.map((g) => '<span><i style="background:' + g.c + '"></i>' + g.name + '<b>' + g.rows.length + '</b></span>').join('');
+    const host = $('f-cols'); host.textContent = ''; host.style.setProperty('--n', Math.min(3, groups.length));
+    groups.forEach((g) => {
+      const col = document.createElement('div');
+      col.innerHTML = '<div class="group-head" style="--c:' + g.c + '"><i></i><h2>' + g.name + '</h2><span>' + g.rows.length + '</span></div>';
+      g.rows.slice().sort((a, b) => (late(b) ? 1 : 0) - (late(a) ? 1 : 0)).forEach((r) => {
+        const row = document.createElement('div'); row.className = 'frow';
+        const top = document.createElement('div'); top.className = 'ftop';
+        const b = document.createElement('b'); b.textContent = r.brand; top.append(b);
+        if (r.handle) { const a = document.createElement('a'); a.target = '_blank'; a.rel = 'noopener'; a.href = 'https://www.instagram.com/' + encodeURIComponent(r.handle.replace(/^@/, '')) + '/'; a.textContent = r.handle; top.append(a); }
+        if (r.nextDate) { const d = document.createElement('span'); d.className = 'due' + (late(r) ? ' late' : ''); d.textContent = (late(r) ? 'was due ' : 'by ') + dshort(r.nextDate); top.append(d); }
+        const p = document.createElement('p'); p.textContent = r.next || g.fallback; row.append(top, p);
+        if (r.email && r.email.includes('@')) { const m = document.createElement('a'); m.className = 'mail'; m.href = 'mailto:' + r.email; m.textContent = r.email; row.append(m); }
+        col.append(row);
+      });
+      host.append(col);
+    });
+    $('k-leads').onclick = () => $('follow').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
   /* ---------- replies ---------- */
   function drawReplies() {
     const host = $('groups'); host.textContent = '';
@@ -446,7 +506,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   document.addEventListener('pointermove', showTip); document.addEventListener('pointerdown', showTip);
   document.addEventListener('scroll', () => tip.classList.remove('on'), { passive: true });
 
-  drawFilters(); drawPerf(true); drawTracks();
+  drawFilters(); drawPerf(true); drawTracks(); drawFollow();
   let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (state.tab === 'perf') drawPerf(false); }, 150); });
 })();
 </script>
