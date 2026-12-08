@@ -141,8 +141,13 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
 .ftop a{flex:0 5 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--dim);font-size:12.5px;transition:color .15s}
 .fbtn{display:flex;width:fit-content;align-items:center;gap:6px;margin-top:12px;padding:6px 12px;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);border-radius:999px;background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--c);font-size:12.5px;font-weight:600;transition:background .15s,transform .15s}
 .fbtn:hover{background:color-mix(in srgb,var(--c) 24%,transparent);transform:translateY(-1px)}
-.fbtn.dm{border-color:var(--line2);background:transparent;color:var(--text)}
-.fbtn.dm:hover{background:rgba(255,255,255,.06)}
+.fwait{display:block;margin-top:11px;color:var(--mute);font-size:12px}
+.grey{margin-top:30px;padding:16px 18px;border:1px dashed var(--line2);border-radius:8px}
+.grey h3{color:var(--dim);font-size:13px;font-weight:600}
+.grey h3 span{margin-left:8px;color:var(--mute);font-weight:400}
+.grey ul{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;list-style:none}
+.grey li{padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.05);color:var(--dim);font-size:12.5px}
+.grey li b{color:var(--text);font-weight:500}
 .ftop a:hover{color:var(--green)}
 .due{flex:none;margin-left:auto;padding:1px 8px;border-radius:999px;background:rgba(255,255,255,.07);color:var(--text);font-size:11px;font-weight:500;white-space:nowrap}
 .due.late{background:rgba(240,128,110,.14);color:var(--coral)}
@@ -321,7 +326,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
 
   /* ---------- filters ---------- */
   const state = { tab: 'perf', source: '', opener: '', lane: '' };
-  const lanes = [['talk', 'Reply or book a call', 'var(--green)'], ['deal', 'Deal in progress', 'var(--yellow)'], ['email', 'Email a pitch', 'var(--blue)'], ['apply', 'Apply or fill a form', 'var(--coral)'], ['waiting', 'Auto-reply, waiting', 'var(--grey)'], ['later', 'Not now', 'var(--mute)']];
+  const lanes = [['talk', 'Reply or book a call', 'var(--green)'], ['deal', 'Deal in progress', 'var(--yellow)'], ['email', 'Email a pitch', 'var(--blue)'], ['apply', 'Apply or fill a form', 'var(--coral)'], ['waiting', 'Auto-reply, waiting', 'var(--grey)'], ['grey', 'Grey area, no direct contact', 'var(--mute)'], ['later', 'Not now', 'var(--mute)']];
   const countBy = (rows, f) => { const m = new Map(); rows.forEach((r) => { const key = f(r); m.set(key, (m.get(key) || 0) + 1); }); return [...m.entries()].sort((a, b) => b[1] - a[1]); };
   const chev = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
   function drawFilters() {
@@ -482,13 +487,21 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
           const a = document.createElement('a'); a.target = '_blank'; a.rel = 'noopener';
           const arrow = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>';
           if (m) { a.className = 'fbtn'; a.href = /^https?:/i.test(m[0]) ? m[0] : 'https://' + m[0]; a.innerHTML = 'Open form' + arrow; }
-          else if (r.handle) { a.className = 'fbtn dm'; a.href = 'https://ig.me/m/' + encodeURIComponent(r.handle.replace(/^@/, '')); a.innerHTML = 'Open DM for the link' + arrow; }
           if (a.href) row.append(a);
+          else { const w = document.createElement('span'); w.className = 'fwait'; w.textContent = 'Becca is finding the form link'; row.append(w); }
         }
         col.append(row);
       });
       host.append(col);
     });
+    const grey = deals.filter((d) => d.lane === 'grey');
+    if (grey.length) {
+      const box = document.createElement('div'); box.className = 'grey';
+      box.innerHTML = '<h3>Grey area<span>' + grey.length + ' with no direct contact or form found, parked</span></h3>';
+      const ul = document.createElement('ul');
+      grey.forEach((r) => { const li = document.createElement('li'); li.setAttribute('data-tip', (r.next || '').replace(/^grey area:?\s*/i, '') || r.said || ''); const b = document.createElement('b'); b.textContent = r.brand; li.append(b); ul.append(li); });
+      box.append(ul); host.after(box);
+    }
     $('k-leads').onclick = () => $('follow').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
