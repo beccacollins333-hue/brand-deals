@@ -304,7 +304,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   const sourceName = (s) => s.replace(/\s*\(.*\)$/, '') || 'Unknown';
 
   /* ---------- header: level, streak ---------- */
-  const tally = (rows) => ({ sent: rows.length, replied: rows.filter((r) => r.r).length, real: rows.filter((r) => r.r === 'real').length, leads: rows.filter((r) => ['talk', 'deal', 'email'].includes(r.l)).length });
+  const tally = (rows) => ({ sent: rows.length, replied: rows.filter((r) => r.r).length, real: rows.filter((r) => r.r === 'real').length, leads: rows.filter((r) => ['talk', 'pitched', 'deal', 'email'].includes(r.l)).length });
   const T = tally(all);
   const byDayAll = {}; all.forEach((r) => { if (r.d) byDayAll[r.d] = (byDayAll[r.d] || 0) + 1; });
   const today = (stats.asOf || '').slice(0, 10);
@@ -326,7 +326,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
 
   /* ---------- filters ---------- */
   const state = { tab: 'perf', source: '', opener: '', lane: '' };
-  const lanes = [['talk', 'Reply or book a call', 'var(--green)'], ['deal', 'Deal in progress', 'var(--yellow)'], ['email', 'Email a pitch', 'var(--blue)'], ['apply', 'Apply or fill a form', 'var(--coral)'], ['waiting', 'Auto-reply, waiting', 'var(--grey)'], ['grey', 'Grey area, no direct contact', 'var(--mute)'], ['later', 'Not now', 'var(--mute)']];
+  const lanes = [['talk', 'Reply or book a call', 'var(--green)'], ['pitched', 'Pitch sent, waiting on them', 'var(--blue)'], ['deal', 'Deal secured', 'var(--yellow)'], ['email', 'Email a pitch', 'var(--blue)'], ['apply', 'Apply or fill a form', 'var(--coral)'], ['waiting', 'Auto-reply, waiting', 'var(--grey)'], ['grey', 'Grey area, no direct contact', 'var(--mute)'], ['later', 'Not now', 'var(--mute)']];
   const countBy = (rows, f) => { const m = new Map(); rows.forEach((r) => { const key = f(r); m.set(key, (m.get(key) || 0) + 1); }); return [...m.entries()].sort((a, b) => b[1] - a[1]); };
   const chev = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
   function drawFilters() {
@@ -459,7 +459,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
 
   /* ---------- follow-up ---------- */
   function drawFollow() {
-    const acts = [['talk', 'Reply or book a call', 'var(--green)', 'to reply to or call', 'Reply in the DM thread and offer a call'], ['deal', 'Deal in progress', 'var(--yellow)', 'deals to keep moving', 'Keep the deal moving'], ['email', 'Email a pitch', 'var(--blue)', 'email pitches to send', 'Send the email pitch'], ['apply', 'Fill in a form', 'var(--coral)', 'forms to fill in', 'Fill in their collab form']];
+    const acts = [['talk', 'Reply or book a call', 'var(--green)', 'to reply to or call', 'Reply in the DM thread and offer a call'], ['pitched', 'Pitch sent, waiting on them', 'var(--blue)', 'pitches out', 'Wait for their reply, follow up by the date'], ['deal', 'Deal secured', 'var(--yellow)', 'deals to keep moving', 'Keep the deal moving'], ['email', 'Email a pitch', 'var(--blue)', 'email pitches to send', 'Send the email pitch'], ['apply', 'Fill in a form', 'var(--coral)', 'forms to fill in', 'Fill in their collab form']];
     const groups = acts.map(([id, name, c, phrase, fallback]) => ({ id, name, c, phrase, fallback, rows: deals.filter((d) => d.lane === id) })).filter((g) => g.rows.length);
     const total = groups.reduce((a, g) => a + g.rows.length, 0);
     if (!total) { $('follow').style.display = 'none'; return; }
