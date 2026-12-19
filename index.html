@@ -182,6 +182,8 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
 .eprog div i{display:block;height:100%;width:0;border-radius:3px;background:var(--green);transition:width .4s}
 .ecards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
 .ecard{display:flex;flex-direction:column;min-width:0;padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--raise)}
+.ecard.big{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 11%,var(--raise));box-shadow:0 0 0 2px var(--blue)}
+.bigtag{flex:none;margin-left:auto;padding:2px 10px;border-radius:999px;background:var(--blue);color:#06121C;font-size:11px;font-weight:600}
 .ecard.done{opacity:.45}
 .ecard .ask{margin-top:12px;padding:10px 13px;border-radius:4px 14px 14px 14px;background:rgba(255,255,255,.07);color:var(--fg);font-size:14px;width:fit-content;max-width:94%;overflow-wrap:anywhere}
 .ecard textarea{display:block;width:94%;margin:10px 0 0 auto;padding:10px 13px;border:1px solid rgba(25,194,142,.28);border-radius:14px 4px 14px 14px;background:rgba(25,194,142,.11);color:var(--fg);font:inherit;font-size:16px;line-height:1.4;resize:none;overflow:hidden}
@@ -564,13 +566,13 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   function drawEasy() {
     const host = $('e-groups'); host.textContent = '';
     [['quick', 'They asked you something', 'var(--green)'], ['gift', 'Free product or trip only', 'var(--yellow)'], ['old', 'Old chats you never answered', 'var(--grey)']].forEach(([id, name, c]) => {
-      const rows = easyRows.filter((r) => r.easy.group === id).sort((a, b) => isDone(a) - isDone(b) || (a.easy.n ?? -1) - (b.easy.n ?? -1)); if (!rows.length) return;
+      const rows = easyRows.filter((r) => r.easy.group === id).sort((a, b) => isDone(a) - isDone(b) || (b.easy.big ? 1 : 0) - (a.easy.big ? 1 : 0) || (a.easy.n ?? -1) - (b.easy.n ?? -1)); if (!rows.length) return;
       const g = document.createElement('div'); g.className = 'group';
       g.innerHTML = '<div class="group-head" style="--c:' + c + '"><i></i><h2>' + name + '</h2><span>' + rows.length + '</span></div><div class="ecards"></div>';
       rows.forEach((r) => {
         const e = r.easy, h = encodeURIComponent((e.chat || r.handle).replace(/^@/, ''));
-        const el = document.createElement('article'); el.className = 'ecard' + (isDone(r) ? ' done' : '');
-        el.innerHTML = '<div class="ftop"><b>' + esc(r.brand) + '</b><a target="_blank" rel="noopener" href="https://www.instagram.com/' + encodeURIComponent(r.handle.replace(/^@/, '')) + '/">' + esc(r.handle) + '</a>' + (e.when ? '<span class="due">' + esc(e.when) + '</span>' : '') + '</div>' +
+        const el = document.createElement('article'); el.className = 'ecard' + (e.big ? ' big' : '') + (isDone(r) ? ' done' : '');
+        el.innerHTML = '<div class="ftop"><b>' + esc(r.brand) + '</b><a target="_blank" rel="noopener" href="https://www.instagram.com/' + encodeURIComponent(r.handle.replace(/^@/, '')) + '/">' + esc(r.handle) + '</a>' + (e.big ? '<span class="bigtag">Biggest</span>' : '') + (e.when ? '<span class="due">' + esc(e.when) + '</span>' : '') + '</div>' +
           '<div class="ask">' + esc(e.ask) + '</div><textarea rows="1" aria-label="Your reply to ' + esc(r.brand) + '" placeholder="Your reply">' + esc(e.reply) + '</textarea>' +
           (e.need ? '<div class="need">' + esc(e.need) + '</div>' : '') +
           '<div class="eact"><button type="button" class="copy">Copy reply</button><a target="_blank" rel="noopener" href="https://ig.me/m/' + h + '">Open chat</a><button type="button" class="dn">' + (isDone(r) ? 'Undo' : 'Done') + '</button></div>';
