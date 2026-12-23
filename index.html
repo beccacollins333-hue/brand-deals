@@ -192,8 +192,25 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
 .eact>*{display:grid;place-items:center;min-height:40px;padding:0 16px;border:1px solid var(--line2);border-radius:999px;color:var(--text);font-size:13px;font-weight:600;white-space:nowrap}
 .eact>*:hover{border-color:rgba(255,255,255,.3)}
 .eact .copy{flex:1;border-color:var(--green);background:var(--green);color:#06120D}
+/* decks */
+.dcard .st{flex:none;margin-left:auto;padding:2px 10px;border-radius:999px;background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c);font-size:11px;font-weight:600}
+.dcard .from{margin-top:14px;color:var(--mute);font-size:12px}
+.dcard .from+.ask{margin-top:6px}
+.dcard .step{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.dcard .step h3{display:flex;align-items:center;gap:8px;color:var(--text);font-size:13px;font-weight:600}
+.dcard .step h3 i{display:grid;place-items:center;flex:none;width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.09);color:var(--fg);font-size:11px;font-style:normal}
+.dcard .step p{margin-top:5px;color:var(--dim);font-size:12.5px;overflow-wrap:anywhere}
+.dcard textarea{width:100%;font-size:14px}
+.dcard .eact{padding-top:10px;margin-top:0;flex-wrap:wrap}
+.dcard .eact .copy{flex:0 1 auto}
+.dcard .need{text-align:left}
+.dcard .ask{white-space:pre-line}
+.dcard .ask.me{margin-left:auto;border-radius:14px 4px 14px 14px;background:rgba(25,194,142,.13)}
+.dcard summary{margin-top:16px;padding-top:14px;border-top:1px solid var(--line);color:var(--green);font-size:13px;font-weight:600;cursor:pointer}
+.dcard details .step:first-of-type{border-top:0;margin-top:0}
+@media (max-width:640px){.dcard textarea{font-size:16px}}
 @media (max-width:760px){.ecards{grid-template-columns:1fr}}
-@media (max-width:640px){.tabs{gap:18px}.eact>*{padding:0 13px}}
+@media (max-width:640px){.eact>*{padding:0 13px}}
 
 .tip{position:fixed;z-index:50;pointer-events:none;max-width:260px;padding:7px 10px;border:1px solid var(--line2);border-radius:7px;background:rgba(14,21,18,.96);color:var(--fg);font-size:12px;line-height:1.4;box-shadow:0 10px 26px -10px rgba(0,0,0,.8);opacity:0;transition:opacity .12s}
 .tip.on{opacity:1}
@@ -214,7 +231,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   .band-right{align-items:stretch;gap:0}
   .records{position:absolute;top:-82px;right:0;font-size:11px}
   .game{justify-content:space-between;padding-right:16px}
-  .tabs{padding:0 16px;gap:22px}.tab{padding:14px 0 12px}
+  .tabs{padding:0 16px;gap:18px;overflow-x:auto;scrollbar-width:none}.tab{flex:none;padding:14px 0 12px;font-size:13px;white-space:nowrap}
   .filters{padding:10px 16px}
   .view{padding:22px 16px 28px}
   .summary{font-size:15px}
@@ -258,11 +275,14 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
 
   <div class="shell">
     <nav class="tabs" role="tablist">
+      <button class="tab" role="tab" data-tab="decks" aria-selected="false">Decks<em class="num" id="deck-count">0</em></button>
       <button class="tab" role="tab" data-tab="easy" aria-selected="true">Reply now<em class="num" id="easy-count">0</em></button>
       <button class="tab" role="tab" data-tab="perf" aria-selected="false">Performance</button>
       <button class="tab" role="tab" data-tab="replies" aria-selected="false">Replies<em class="num" id="reply-count">0</em></button>
     </nav>
     <div class="filters" id="filters"></div>
+
+    <section class="view" id="view-decks"><div class="eprog"><strong class="num" id="d-ok">0</strong><span id="d-of"></span><div><i id="d-bar"></i></div></div><div id="d-groups"></div></section>
 
     <section class="view on" id="view-easy"><div class="eprog"><strong class="num" id="e-left">0</strong><span>left</span><div><i id="e-bar"></i></div></div><div id="e-groups"></div></section>
 
@@ -313,7 +333,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   } catch (e) { app.classList.add('locked'); return; }
 
   const { deals, stats } = data;
-  const all = stats.rows || [];
+  const all = (stats.rows || []).map((r) => (/^\d{4}-\d\d-\d\d$/.test(r.d) ? r : { ...r, d: '' })); // a mistyped sheet date once froze the chart
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmt = (n) => Number(n).toLocaleString('en-GB');
   const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
@@ -354,8 +374,9 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   const countBy = (rows, f) => { const m = new Map(); rows.forEach((r) => { const key = f(r); m.set(key, (m.get(key) || 0) + 1); }); return [...m.entries()].sort((a, b) => b[1] - a[1]); };
   const chev = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
   function drawFilters() {
-    $('filters').style.display = state.tab === 'easy' ? 'none' : '';
-    if (state.tab === 'easy') return;
+    const bare = state.tab === 'easy' || state.tab === 'decks';
+    $('filters').style.display = bare ? 'none' : '';
+    if (bare) return;
     const defs = state.tab === 'perf'
       ? [['source', 'Source', countBy(all, (r) => r.s).map(([v, n]) => [v, sourceName(v), n]), all.length], ['opener', 'Opener', countBy(all, (r) => r.o).map(([v, n]) => [v || '-', openerName(v), n]), all.length]]
       : [['lane', 'Stage', lanes.map(([id, name]) => [id, name, deals.filter((d) => d.lane === id).length]).filter((x) => x[2]), deals.length]];
@@ -375,8 +396,8 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   document.querySelectorAll('.tab').forEach((t) => { t.onclick = () => {
     state.tab = t.dataset.tab;
     document.querySelectorAll('.tab').forEach((x) => x.setAttribute('aria-selected', x === t));
-    $('view-easy').classList.toggle('on', state.tab === 'easy'); $('view-perf').classList.toggle('on', state.tab === 'perf'); $('view-replies').classList.toggle('on', state.tab === 'replies');
-    drawFilters(); if (state.tab === 'perf') drawPerf(false); else if (state.tab === 'replies') drawReplies(); else drawEasy();
+    $('view-decks').classList.toggle('on', state.tab === 'decks'); $('view-easy').classList.toggle('on', state.tab === 'easy'); $('view-perf').classList.toggle('on', state.tab === 'perf'); $('view-replies').classList.toggle('on', state.tab === 'replies');
+    drawFilters(); if (state.tab === 'perf') drawPerf(false); else if (state.tab === 'replies') drawReplies(); else if (state.tab === 'decks') drawDecks(); else drawEasy();
   }; });
 
   /* ---------- performance ---------- */
@@ -590,6 +611,62 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
     countEasy(); host.querySelectorAll('textarea').forEach(fit);
   }
 
+  /* ---------- decks ---------- */
+  const deckRows = deals.filter((d) => d.deck).sort((a, b) => a.deck.n - b.deck.n);
+  const dstate = (d) => (d.sent ? 'sent' : d.approved ? 'ready' : 'review');
+  const mailText = (d) => 'Hi ' + d.greet + ',\n\nThis is Callie (@callie.rounds) reaching out. I was passed this contact to continue conversations about the opportunity to partner with ' + d.name + '!\n\nI put together a collaboration deck for you to review, linked here:\nhttps://callierounds.com/' + d.slug + '/\n\nLooking forward to discussing the opportunity further :)\n\nBest,\nCallie';
+  const nudgeText = (d) => 'Hi ' + d.greet + ',\n\nI wanted to check in and see if you had a chance to look at the collaboration deck I put together for ' + d.name + ':\nhttps://callierounds.com/' + d.slug + '/\n\nI\'d really love to hear your thoughts :)\n\nBest,\nCallie';
+  const DM = "Amazing! I've just passed on a proposal to that email. Please let me know if it was well received ☺️";
+  const box = (t, label) => '<textarea rows="1" aria-label="' + esc(label) + '">' + esc(t) + '</textarea>';
+  const copyBtn = (t) => '<button type="button" class="copy">' + t + '</button>';
+  const step = (n, title, sub, text, acts) => '<div class="step"><h3><i>' + n + '</i>' + esc(title) + '</h3>' + (sub ? '<p>' + esc(sub) + '</p>' : '') + box(text, title) + '<div class="eact">' + acts + '</div></div>';
+  function wireCopy(el) {
+    el.querySelectorAll('.copy').forEach((b) => { const ta = b.closest('.step').querySelector('textarea'), t = b.textContent; b.onclick = async () => {
+      try { await navigator.clipboard.writeText(ta.value); } catch (x) { ta.select(); document.execCommand('copy'); }
+      b.textContent = 'Copied'; setTimeout(() => { b.textContent = t; }, 1400);
+    }; });
+    el.querySelectorAll('textarea').forEach((t) => { t.oninput = () => fit(t); });
+    el.querySelectorAll('details').forEach((x) => x.addEventListener('toggle', () => x.querySelectorAll('textarea').forEach(fit)));
+  }
+  function drawDecks() {
+    const host = $('d-groups'); host.textContent = '';
+    const TAG = { ready: ['var(--green)', 'Deck approved'], review: ['var(--yellow)', 'Deck to review'], sent: ['var(--blue)', 'Sent'] };
+    [['yes', 'They said yes', 'var(--green)'], ['open', 'They asked you to email', 'var(--blue)'], ['std', 'Standard reply, no real interest shown yet', 'var(--grey)']].forEach(([id, name, c]) => {
+      const rows = deckRows.filter((r) => r.deck.interest === id); if (!rows.length) return;
+      const g = document.createElement('div'); g.className = 'group';
+      g.innerHTML = '<div class="group-head" style="--c:' + c + '"><i></i><h2>' + name + '</h2><span>' + rows.length + '</span></div><div class="ecards"></div>';
+      rows.forEach((r) => {
+        const d = r.deck, h = encodeURIComponent(r.handle.replace(/^@/, ''));
+        const el = document.createElement('article'); el.className = 'ecard dcard'; const [tc, tag] = TAG[dstate(d)]; el.style.setProperty('--c', tc);
+        const steps = step(1, 'You answer by email', 'To ' + d.to + ' · Subject: ' + d.name + ' x Callie Rounds', mailText(d), copyBtn('Copy email') + (d.draft ? '<a target="_blank" rel="noopener" href="https://mail.google.com/mail/#drafts">Open Gmail draft</a>' : '')) +
+          step(2, 'Then tell them on Instagram', 'Same chat, right after the email goes out', DM, copyBtn('Copy message') + '<a target="_blank" rel="noopener" href="https://ig.me/m/' + h + '">Open chat</a>') +
+          step(3, 'No answer after 10 days', 'Same email thread' + (/^\d{4}-/.test(d.sent) ? ', on ' + dlong(addDays(d.sent, 10)) : ''), nudgeText(d), copyBtn('Copy follow-up'));
+        el.innerHTML = '<div class="ftop"><b>' + esc(d.name) + '</b><a target="_blank" rel="noopener" href="https://www.instagram.com/' + h + '/">' + esc(r.handle) + '</a><span class="st">' + tag + '</span></div>' +
+          '<div class="from">Instagram DM, ' + esc(d.when) + (d.exact ? '' : ' · summary, exact words not saved') + '</div>' + d.talk.map(([w, t]) => '<div class="ask' + (w === 'me' ? ' me' : '') + '">' + esc(t) + '</div>').join('') +
+          (d.note ? '<div class="need">' + esc(d.note) + '</div>' : '') +
+          '<div class="eact"><a target="_blank" rel="noopener" href="https://callierounds.com/' + d.slug + '/">Open deck</a></div>' +
+          '<details><summary>What I plan to send</summary>' + steps + '</details>';
+        wireCopy(el); g.querySelector('.ecards').append(el);
+      });
+      host.append(g);
+    });
+    const g = document.createElement('div'); g.className = 'group';
+    g.innerHTML = '<div class="group-head" style="--c:var(--grey)"><i></i><h2>If they write back</h2></div><div class="ecards"></div>';
+    [['What do you have in mind?', "I put together a collaboration deck, if you get a chance to have a look, I'd really love to hear your thoughts: [deck link] ☺️"],
+     ['What are your rates?', 'All of the packages are near the end of the deck! Is there a good time for you to hop on a call? ☺️'],
+     ['We can send you free product', "Thank you so much, that's so kind! I'm focusing on paid partnerships right now, would you have a budget for this one? ☺️"],
+     ['Not right now', 'No worries at all, thank you for letting me know! When would be a good time to check back in? ☺️']].forEach(([q, a]) => {
+      const el = document.createElement('article'); el.className = 'ecard dcard';
+      el.innerHTML = '<div class="ask" style="margin-top:0">' + esc(q) + '</div><div class="step" style="border-top:0;margin-top:0;padding-top:4px">' + box(a, 'Answer to: ' + q) + '<div class="eact">' + copyBtn('Copy answer') + '</div></div>';
+      wireCopy(el); g.querySelector('.ecards').append(el);
+    });
+    host.append(g);
+    const ok = deckRows.filter((r) => r.deck.approved || r.deck.sent).length;
+    $('d-ok').textContent = ok; $('d-of').textContent = 'of ' + deckRows.length + ' approved'; $('d-bar').style.width = pct(ok, deckRows.length) + '%';
+    host.querySelectorAll('textarea').forEach(fit);
+  }
+  $('deck-count').textContent = deckRows.filter((r) => dstate(r.deck) !== 'sent').length;
+
   /* ---------- tooltip ---------- */
   const tip = $('tip');
   const showTip = (e) => { const t = e.target.closest('[data-tip]'); if (!t) { tip.classList.remove('on'); return; } tip.textContent = t.dataset.tip; tip.classList.add('on'); const w = tip.offsetWidth, h = tip.offsetHeight; tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, e.clientX + 14)) + 'px'; tip.style.top = (e.clientY + h + 24 > innerHeight ? e.clientY - h - 12 : e.clientY + 16) + 'px'; };
@@ -597,8 +674,9 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   document.addEventListener('scroll', () => tip.classList.remove('on'), { passive: true });
 
   drawFilters(); drawEasy(); drawTracks(); drawFollow();
+  const want = new URLSearchParams(location.hash.slice(1)).get('tab'); if (want) document.querySelector('.tab[data-tab="' + CSS.escape(want) + '"]')?.click();
   if (document.fonts) document.fonts.ready.then(() => document.querySelectorAll('.ecard textarea').forEach(fit));
-  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (state.tab === 'perf') drawPerf(false); if (state.tab === 'easy') document.querySelectorAll('.ecard textarea').forEach(fit); }, 150); });
+  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (state.tab === 'perf') drawPerf(false); if (state.tab === 'easy' || state.tab === 'decks') document.querySelectorAll('.ecard textarea').forEach(fit); }, 150); });
 })();
 </script>
 </body>
