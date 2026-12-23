@@ -644,7 +644,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
         el.innerHTML = '<div class="ftop"><b>' + esc(d.name) + '</b><a target="_blank" rel="noopener" href="https://www.instagram.com/' + h + '/">' + esc(r.handle) + '</a><span class="st">' + tag + '</span></div>' +
           '<div class="from">Instagram DM, ' + esc(d.when) + (d.exact ? '' : ' · summary, exact words not saved') + '</div>' + d.talk.map(([w, t]) => '<div class="ask' + (w === 'me' ? ' me' : '') + '">' + esc(t) + '</div>').join('') +
           (d.note ? '<div class="need">' + esc(d.note) + '</div>' : '') +
-          '<div class="eact"><a target="_blank" rel="noopener" href="https://callierounds.com/' + d.slug + '/">Open deck</a></div>' +
+          '<div class="eact"><a target="_blank" rel="noopener" href="https://callierounds.com/' + d.slug + '/">Open deck</a><a target="_blank" rel="noopener" href="https://www.instagram.com/' + h + '/">Instagram</a><a target="_blank" rel="noopener" href="https://ig.me/m/' + h + '">Open chat</a></div>' +
           '<details><summary>What I plan to send</summary>' + steps + '</details>';
         wireCopy(el); g.querySelector('.ecards').append(el);
       });
