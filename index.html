@@ -657,8 +657,8 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   function drawDecks() {
     const host = $('d-groups'); host.textContent = '';
     const TAG = { ready: ['var(--green)', 'Deck approved'], review: ['var(--yellow)', 'Deck to review'], sent: ['var(--blue)', 'Sent'] };
-    [['yes', 'They said yes', 'var(--green)'], ['open', 'They asked you to email', 'var(--blue)'], ['std', 'Standard reply, no real interest shown yet', 'var(--grey)']].forEach(([id, name, c]) => {
-      const rows = deckRows.filter((r) => r.deck.interest === id); if (!rows.length) return;
+    [['yes', 'They said yes', 'var(--green)'], ['open', 'They asked you to email', 'var(--blue)'], ['std', 'Standard reply, no real interest shown yet', 'var(--grey)'], ['sent', 'Sent', 'var(--blue)']].forEach(([id, name, c]) => {
+      const rows = deckRows.filter((r) => (id === 'sent' ? r.deck.sent : !r.deck.sent && r.deck.interest === id)); if (!rows.length) return;
       const g = document.createElement('div'); g.className = 'group';
       g.innerHTML = '<div class="group-head" style="--c:' + c + '"><i></i><h2>' + name + '</h2><span>' + rows.length + '</span></div><div class="ecards"></div>';
       rows.forEach((r) => {
@@ -671,7 +671,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
           '<div class="from">Instagram DM, ' + esc(d.when) + (d.exact ? '' : ' · summary, exact words not saved') + '</div>' + d.talk.map(([w, t]) => '<div class="ask' + (w === 'me' ? ' me' : '') + '">' + esc(t) + '</div>').join('') +
           (d.note ? '<div class="need">' + esc(d.note) + '</div>' : '') +
           '<div class="eact"><a target="_blank" rel="noopener" href="https://callierounds.com/' + d.slug + '/">Open deck</a><a target="_blank" rel="noopener" href="https://www.instagram.com/' + h + '/">Instagram</a><a target="_blank" rel="noopener" href="https://ig.me/m/' + h + '">Open chat</a></div>' +
-          '<details><summary>What I plan to send</summary>' + steps + '<div class="appr" hidden></div></details>';
+          '<details><summary>' + (d.sent ? 'What was sent' : 'What I plan to send') + '</summary>' + steps + '<div class="appr" hidden></div></details>';
         r.key = r.handle.replace(/^@/, '').toLowerCase();
         wireCopy(el); wireApprove(el, r); g.querySelector('.ecards').append(el);
       });
