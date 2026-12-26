@@ -207,6 +207,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
 .appr{border-top:1px solid var(--line2);margin-top:14px;padding-top:14px}
 .appr button{width:100%;min-height:48px;border:0;border-radius:999px;background:var(--green);color:#06120D;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
 .appr button:disabled{opacity:.55}.appr button.undo{width:auto;min-height:44px;padding:0 20px;margin-top:10px;background:none;border:1px solid var(--line2);color:var(--text);font-size:13px}
+.toast{position:fixed;left:16px;right:16px;bottom:22px;width:max-content;margin:0 auto;z-index:50;display:flex;align-items:center;gap:14px;max-width:calc(100vw - 32px);padding:8px 8px 8px 20px;border-radius:999px;background:var(--fg);color:#0B100E;font-size:14px;font-weight:600}.toast[hidden]{display:none}.toast button{min-height:44px;padding:0 20px;border:0;border-radius:999px;background:#0B100E;color:#fff;font:inherit;cursor:pointer}.allsent{padding:70px 20px;text-align:center}.allsent b{font-size:26px;font-weight:500}.allsent p{margin:8px 0 0;color:var(--dim)}
 .appr p{margin:8px 0 0;font-size:12.5px}.appr .err{color:var(--coral)}
 .dcard .ask{white-space:pre-line}
 .dcard .ask.me{margin-left:auto;border-radius:14px 4px 14px 14px;background:rgba(25,194,142,.13)}
@@ -280,13 +281,16 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   <div class="shell">
     <nav class="tabs" role="tablist">
       <button class="tab" role="tab" data-tab="decks" aria-selected="false">Decks<em class="num" id="deck-count">0</em></button>
+      <button class="tab" role="tab" data-tab="sent" aria-selected="false">Sent<em class="num" id="sent-count">0</em></button>
       <button class="tab" role="tab" data-tab="easy" aria-selected="true">Reply now<em class="num" id="easy-count">0</em></button>
       <button class="tab" role="tab" data-tab="perf" aria-selected="false">Performance</button>
       <button class="tab" role="tab" data-tab="replies" aria-selected="false">Replies<em class="num" id="reply-count">0</em></button>
     </nav>
     <div class="filters" id="filters"></div>
 
-    <section class="view" id="view-decks"><div class="eprog"><strong class="num" id="d-ok">0</strong><span id="d-of"></span><div><i id="d-bar"></i></div></div><div id="d-groups"></div></section>
+    <section class="view" id="view-decks"><div id="d-groups"></div></section>
+    <section class="view" id="view-sent"><div id="s-groups"></div></section>
+    <div class="toast" id="toast" role="status" hidden></div>
 
     <section class="view on" id="view-easy"><div class="eprog"><strong class="num" id="e-left">0</strong><span>left</span><div><i id="e-bar"></i></div></div><div id="e-groups"></div></section>
 
@@ -379,7 +383,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   const countBy = (rows, f) => { const m = new Map(); rows.forEach((r) => { const key = f(r); m.set(key, (m.get(key) || 0) + 1); }); return [...m.entries()].sort((a, b) => b[1] - a[1]); };
   const chev = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
   function drawFilters() {
-    const bare = state.tab === 'easy' || state.tab === 'decks';
+    const bare = state.tab === 'easy' || state.tab === 'decks' || state.tab === 'sent';
     $('filters').style.display = bare ? 'none' : '';
     if (bare) return;
     const defs = state.tab === 'perf'
@@ -401,8 +405,8 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   document.querySelectorAll('.tab').forEach((t) => { t.onclick = () => {
     state.tab = t.dataset.tab;
     document.querySelectorAll('.tab').forEach((x) => x.setAttribute('aria-selected', x === t));
-    $('view-decks').classList.toggle('on', state.tab === 'decks'); $('view-easy').classList.toggle('on', state.tab === 'easy'); $('view-perf').classList.toggle('on', state.tab === 'perf'); $('view-replies').classList.toggle('on', state.tab === 'replies');
-    drawFilters(); if (state.tab === 'perf') drawPerf(false); else if (state.tab === 'replies') drawReplies(); else if (state.tab === 'decks') drawDecks(); else drawEasy();
+    $('view-decks').classList.toggle('on', state.tab === 'decks'); $('view-sent').classList.toggle('on', state.tab === 'sent'); $('view-easy').classList.toggle('on', state.tab === 'easy'); $('view-perf').classList.toggle('on', state.tab === 'perf'); $('view-replies').classList.toggle('on', state.tab === 'replies');
+    drawFilters(); if (state.tab === 'perf') drawPerf(false); else if (state.tab === 'replies') drawReplies(); else if (state.tab === 'decks' || state.tab === 'sent') drawDecks(); else drawEasy();
   }; });
 
   /* ---------- performance ---------- */
@@ -632,19 +636,21 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
     waiting: (a) => 'Email and Instagram message sent. If they don\'t answer, the check-in goes out on Instagram on ' + dlong(addDays(a.sent, 10)) + '.',
     checking: () => 'Checking if they answered.', replied: (a) => (a.note || 'They answered') + ', so no check-in was sent.', done: () => 'Everything sent, including the check-in.', stuck: (a) => 'Paused: ' + a.note + '. Becca is on it.' };
   function wireApprove(el, r) {
-    const host = el.querySelector('.appr'), [mail, dm, nudge] = [...el.querySelectorAll('.step textarea')];
+    const host = el.querySelector('.appr'), tas = [...el.querySelectorAll('.step textarea')], [mail, dm, nudge] = r.deck.to ? tas : [{ value: 'Instagram only' }, ...tas];
     const draw = (err) => {
       const a = appr && appr[r.key], sent = r.deck.sent;
-      if (a) { [mail, dm, nudge].forEach((t, i) => { const v = [a.email, a.dm, a.nudge][i]; if (v && t.value !== v) { t.value = v; fit(t); } t.readOnly = true; }); } else [mail, dm, nudge].forEach((t) => { t.readOnly = false; });
-      host.innerHTML = (a ? '<b>' + esc((SAY[a.status] || SAY.approved)(a)) + '</b>' + (a.status === 'approved' ? '<br><button type="button" class="undo">Undo</button>' : '') : sent ? '' : appr ? '<button type="button" class="go">Approve all</button><p>I send the email and the Instagram message right away, and the check-in after 10 days if they don\'t answer.</p>' : '') + (err ? '<p class="err" role="alert">' + esc(err) + '</p>' : '');
+      if (a) { [mail, dm, nudge].forEach((t, i) => { const v = [a.email, a.dm, a.nudge][i]; if (v && t.value !== v) { t.value = v; if (t.tagName) fit(t); } t.readOnly = true; }); } else [mail, dm, nudge].forEach((t) => { t.readOnly = false; });
+      host.innerHTML = (a ? '<b>' + esc((SAY[a.status] || SAY.approved)(a).replace(r.deck.to ? /^$/ : /Email sent\. |Email and /, '').replace(/^Instagram m/, 'Instagram m')) + '</b>' + (a.status === 'approved' ? '<br><button type="button" class="undo">Undo</button>' : '') : sent ? '' : appr ? '<button type="button" class="go">Approve all</button><p>' + (r.deck.to ? 'I send the email and the Instagram message right away' : 'I send the Instagram message right away') + ', and the check-in after 10 days if they don\'t answer.</p>' : '') + (err ? '<p class="err" role="alert">' + esc(err) + '</p>' : '');
       host.hidden = !host.innerHTML;
-      const act = (sel, body) => { const b = host.querySelector(sel); if (b) b.onclick = async () => { b.disabled = true; if (sel === '.go' && await stale()) { draw('Some words changed since you opened this, so I am refreshing it. Please read it and click again.'); setTimeout(fresh, 3500); return; } try { appr = await approvals(body()); apprDraw.forEach((f) => f()); } catch (x) { draw(x.message || 'No connection, please try again.'); } }; };
+      const act = (sel, body) => { const b = host.querySelector(sel); if (b) b.onclick = async () => { b.disabled = true; if (sel === '.go' && await stale()) { draw('Some words changed since you opened this, so I am refreshing it. Please read it and click again.'); setTimeout(fresh, 3500); return; } try { appr = await approvals(body()); drawDecks(); if (sel === '.go') toast(r); } catch (x) { draw(x.message || 'No connection, please try again.'); } }; };
       act('.go', () => ({ action: 'approve', id: r.key, email: mail.value, dm: dm.value, nudge: nudge.value })); act('.undo', () => ({ action: 'undo', id: r.key }));
     };
     apprDraw.push(draw); draw();
   }
-  // A brand moves to Sent by itself the moment its email starts going out; its Undo seconds stay in place first.
-  const out = (r) => { const a = appr && appr[r.handle.replace(/^@/, '').toLowerCase()]; return !!(r.deck.sent || (a && a.status !== 'approved')); };
+  // Callie, 25 Dec: Decks holds only what still needs her click. The click moves it to Sent at once; Undo shows at the bottom for 20 seconds.
+  const out = (r) => { const a = appr && appr[r.handle.replace(/^@/, '').toLowerCase()]; return !!(r.deck.sent || a); };
+  let toastT; const toast = (r) => { const t = $('toast'); clearTimeout(toastT); t.innerHTML = '<span>' + esc(r.deck.name) + ' approved, sending now</span><button type="button">Undo</button>'; t.hidden = false; toastT = setTimeout(() => { t.hidden = true; }, 20000);
+    t.querySelector('button').onclick = async () => { clearTimeout(toastT); try { appr = await approvals({ action: 'undo', id: r.key }); drawDecks(); t.hidden = true; } catch (x) { t.firstChild.textContent = x.message || 'Too late to undo'; } }; };
   const outKey = () => deckRows.filter(out).map((r) => r.handle).join();
   const pull = async () => { try { const was = outKey(), n = await approvals(); if (JSON.stringify(n) !== JSON.stringify(appr)) { appr = n; if (outKey() !== was) drawDecks(); else apprDraw.forEach((f) => f()); } } catch (e) {} };
   const stale = async () => { try { return (await (await fetch('data.json?' + Date.now(), { cache: 'no-store' })).json()).iv !== dataIv; } catch (e) { return false; } };
@@ -662,18 +668,19 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
     el.querySelectorAll('details').forEach((x) => x.addEventListener('toggle', () => x.querySelectorAll('textarea').forEach(fit)));
   }
   function drawDecks() {
-    const host = $('d-groups'); host.textContent = ''; apprDraw.length = 0; $('deck-count').textContent = deckRows.filter((r) => !out(r)).length;
+    const hd = $('d-groups'), hs = $('s-groups'); hd.textContent = hs.textContent = ''; apprDraw.length = 0; const left = deckRows.filter((r) => !out(r)).length; $('deck-count').textContent = left; $('sent-count').textContent = deckRows.length - left;
+    if (!left) hd.innerHTML = '<div class="allsent"><b>All sent</b><p>Nothing here needs you. New decks show up once you approve them.</p></div>';
     const TAG = { ready: ['var(--green)', 'Deck approved'], review: ['var(--yellow)', 'Deck to review'], sent: ['var(--blue)', 'Sent'] };
     [['yes', 'They said yes', 'var(--green)'], ['open', 'They asked you to email', 'var(--blue)'], ['std', 'Standard reply, no real interest shown yet', 'var(--grey)'], ['sent', 'Sent', 'var(--blue)']].forEach(([id, name, c]) => {
-      const rows = deckRows.filter((r) => (id === 'sent' ? out(r) : !out(r) && r.deck.interest === id)); if (!rows.length) return;
+      const host = id === 'sent' ? hs : hd, rows = deckRows.filter((r) => (id === 'sent' ? out(r) : !out(r) && r.deck.interest === id)); if (!rows.length) return;
       const g = document.createElement('div'); g.className = 'group';
       g.innerHTML = '<div class="group-head" style="--c:' + c + '"><i></i><h2>' + name + '</h2><span>' + rows.length + '</span></div><div class="ecards"></div>';
       rows.forEach((r) => {
         const d = r.deck, h = encodeURIComponent(r.handle.replace(/^@/, ''));
         const el = document.createElement('article'); el.className = 'ecard dcard'; const [tc, tag] = TAG[out(r) ? 'sent' : dstate(d)]; el.style.setProperty('--c', tc);
-        const steps = step(1, 'You answer by email', 'To ' + d.to + ' · Subject: ' + d.name + ' x Callie Rounds', mailText(d), copyBtn('Copy email') + (d.draft ? '<a target="_blank" rel="noopener" href="https://mail.google.com/mail/#drafts">Open Gmail draft</a>' : '')) +
-          step(2, 'Then tell them on Instagram', 'Same chat, right after the email goes out', d.dm || DM, copyBtn('Copy message') + '<a target="_blank" rel="noopener" href="https://ig.me/m/' + h + '">Open chat</a>') +
-          step(3, 'No answer after 10 days', 'Send it on Instagram, same chat' + (/^\d{4}-/.test(d.sent) ? ', on ' + dlong(addDays(d.sent, 10)) : ''), nudgeText(d), copyBtn('Copy message') + '<a target="_blank" rel="noopener" href="https://ig.me/m/' + h + '">Open chat</a>');
+        const steps = (!d.to ? step(1, 'Send the deck on Instagram', 'Same chat, they never gave an email', d.dm || DM, copyBtn('Copy message') + '<a target="_blank" rel="noopener" href="https://ig.me/m/' + h + '">Open chat</a>') : step(1, 'You answer by email', 'To ' + d.to + ' · Subject: ' + d.name + ' x Callie Rounds', mailText(d), copyBtn('Copy email') + (d.draft ? '<a target="_blank" rel="noopener" href="https://mail.google.com/mail/#drafts">Open Gmail draft</a>' : '')) +
+          step(2, 'Then tell them on Instagram', 'Same chat, right after the email goes out', d.dm || DM, copyBtn('Copy message') + '<a target="_blank" rel="noopener" href="https://ig.me/m/' + h + '">Open chat</a>')) +
+          step(d.to ? 3 : 2, 'No answer after 10 days', 'Send it on Instagram, same chat' + (/^\d{4}-/.test(d.sent) ? ', on ' + dlong(addDays(d.sent, 10)) : ''), nudgeText(d), copyBtn('Copy message') + '<a target="_blank" rel="noopener" href="https://ig.me/m/' + h + '">Open chat</a>');
         el.innerHTML = '<div class="ftop"><b>' + esc(d.name) + '</b><a target="_blank" rel="noopener" href="https://www.instagram.com/' + h + '/">' + esc(r.handle) + '</a><span class="st">' + tag + '</span></div>' +
           '<div class="from">Instagram DM, ' + esc(d.when) + (d.exact ? '' : ' · summary, exact words not saved') + '</div>' + d.talk.map(([w, t]) => '<div class="ask' + (w === 'me' ? ' me' : '') + '">' + esc(t) + '</div>').join('') +
           (d.note ? '<div class="need">' + esc(d.note) + '</div>' : '') +
@@ -694,10 +701,8 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
       el.innerHTML = '<div class="ask" style="margin-top:0">' + esc(q) + '</div><div class="step" style="border-top:0;margin-top:0;padding-top:4px">' + box(a, 'Answer to: ' + q) + '<div class="eact">' + copyBtn('Copy answer') + '</div></div>';
       wireCopy(el); g.querySelector('.ecards').append(el);
     });
-    host.append(g);
-    const ok = deckRows.filter((r) => r.deck.approved || r.deck.sent).length;
-    $('d-ok').textContent = ok; $('d-of').textContent = 'of ' + deckRows.length + ' approved'; $('d-bar').style.width = pct(ok, deckRows.length) + '%';
-    host.querySelectorAll('textarea').forEach(fit);
+    hs.append(g);
+    [hd, hs].forEach((x) => x.querySelectorAll('textarea').forEach(fit));
   }
   $('deck-count').textContent = deckRows.filter((r) => dstate(r.deck) !== 'sent').length;
 
@@ -711,7 +716,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   drawFilters(); drawEasy(); drawTracks(); drawFollow();
   const want = new URLSearchParams(location.hash.slice(1)).get('tab'); if (want) document.querySelector('.tab[data-tab="' + CSS.escape(want) + '"]')?.click();
   if (document.fonts) document.fonts.ready.then(() => document.querySelectorAll('.ecard textarea').forEach(fit));
-  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (state.tab === 'perf') drawPerf(false); if (state.tab === 'easy' || state.tab === 'decks') document.querySelectorAll('.ecard textarea').forEach(fit); }, 150); });
+  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (state.tab === 'perf') drawPerf(false); if (state.tab === 'easy' || state.tab === 'decks' || state.tab === 'sent') document.querySelectorAll('.ecard textarea').forEach(fit); }, 150); });
 })();
 </script>
 </body>
