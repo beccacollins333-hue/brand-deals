@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta name="page-v" content="2026-12-26p">
+<meta name="page-v" content="2026-12-26q">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -723,7 +723,10 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
     t.querySelector('button').onclick = async () => { clearTimeout(toastT); try { await undo(); t.hidden = true; } catch (x) { t.firstChild.textContent = x.message || 'Too late to undo'; } }; };
   // Callie, 25 Dec night: Decks = not approved yet; approving moves it to Ready to send; sending moves it to Sent.
   const okId = (m) => m.handle.slice(1).toLowerCase() + '.deckok', okd = (m) => m.kind === 'review' && taught[okId(m)]?.pick === 'ok' && taught[okId(m)].note === (m.rev || m.slug);
-  const counts = () => { $('deck-count').textContent = making.filter((m) => mkKind(m) === 'review').length; $('ready-count').textContent = deckRows.filter((r) => !out(r)).length + making.filter(okd).length; $('sent-count').textContent = deckRows.filter(out).length + rest.filter((r) => r.where === 'sent').length; };
+  /* Callie, 26 Dec: "Why do I not see the option to approve these being sent?" Her yes on a deck shows the message (or the form) at once, no waiting for the next publish. */
+  const formOf = (m) => formRows.find((x) => x.handle.toLowerCase() === m.handle.toLowerCase()), held = (f) => f.hold && !making.some((m) => okd(m) && m.handle.toLowerCase() === f.handle.toLowerCase()), okWait = (m) => okd(m) && !m.msg && !formOf(m); let formsWere = '';
+  const syncOk = () => { for (let i = deckRows.length; i--;) if (deckRows[i].from) deckRows.splice(i, 1); making.filter((m) => m.msg && okd(m) && !deckRows.some((r) => r.handle.toLowerCase() === m.handle.toLowerCase())).forEach((m) => deckRows.unshift({ handle: m.handle, key: m.key.toLowerCase(), deck: m.msg, from: m })); const now = formRows.filter(held).map((f) => f.handle).join(); if (now !== formsWere) { formsWere = now; drawForms(); } };
+  const counts = () => { $('deck-count').textContent = making.filter((m) => mkKind(m) === 'review').length; $('ready-count').textContent = deckRows.filter((r) => !out(r)).length + making.filter(okWait).length; $('sent-count').textContent = deckRows.filter(out).length + rest.filter((r) => r.where === 'sent').length; };
   const outKey = () => deckRows.filter(out).map((r) => r.key || r.handle).join();
   const pull = async () => { try { const was = outKey(), n = await approvals(); if (JSON.stringify(n) !== JSON.stringify(appr)) { const rs = () => easyRows.filter((r) => sentReply(r)).map(replyKey).join(), wr = rs(), fs = () => formRows.filter(formSent).map(formKey).join(), wf = fs(); appr = n; if (rs() !== wr) drawEasy(); if (fs() !== wf) drawForms(); counts(); if (outKey() !== was) drawDecks(); else apprDraw.forEach((f) => f()); } } catch (e) {} };
   const PAGE = document.querySelector('meta[name=page-v]').content;   // bump on every page edit: open tabs then replace themselves
@@ -806,7 +809,8 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
     if (hers.length + noted.length) host.append(fold(hers.length + noted.length, w2.parentNode));
   }
   function drawDecks() {
-    const wasOpen = new Set([...document.querySelectorAll('#d-groups .dcard details[open], #x-final .dcard details[open], #r-groups .dcard details[open], #s-groups .dcard details[open]')].map((x) => x.closest('.dcard').querySelector('.ftop b').textContent)); const hd = $('d-groups'), hr = $('r-groups'), hs = $('s-groups'); hd.textContent = hr.textContent = hs.textContent = $('f-ask').textContent = $('x-final').textContent = ''; apprDraw.length = 0; const left = deckRows.filter((r) => !out(r)).length + making.filter(okd).length; counts();
+    syncOk();
+    const wasOpen = new Set([...document.querySelectorAll('#d-groups .dcard details[open], #x-final .dcard details[open], #r-groups .dcard details[open], #s-groups .dcard details[open]')].map((x) => x.closest('.dcard').querySelector('.ftop b').textContent)); const hd = $('d-groups'), hr = $('r-groups'), hs = $('s-groups'); hd.textContent = hr.textContent = hs.textContent = $('f-ask').textContent = $('x-final').textContent = ''; apprDraw.length = 0; const left = deckRows.filter((r) => !out(r)).length + making.filter(okWait).length; counts();
     if (!left) hr.innerHTML = '<div class="allsent"><b>All sent</b><p>A deck shows up here once you approve it.</p></div>';
     const lateD = [];
     const TAG = { ready: ['var(--green)', 'Deck approved'], review: ['var(--yellow)', 'Deck to review'], sent: ['var(--blue)', 'Sent'] };
@@ -824,7 +828,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
           '<div class="from">' + esc(d.first || 'Instagram DM, ' + d.when) + (d.exact ? '' : ' · summary, exact words not saved') + '</div>' + d.talk.map(([w, t]) => w === 'at' ? '<div class="from">' + esc(t) + '</div>' : '<div class="ask' + (w === 'me' ? ' me' : '') + '">' + esc(t) + '</div>').join('') +
           (d.note ? '<div class="need">' + esc(d.note) + '</div>' : '') +
           '<div class="eact"><a target="_blank" rel="noopener" href="https://callierounds.com/' + d.slug + '/">Open deck</a><a target="_blank" rel="noopener" href="https://www.instagram.com/' + h + '/">Instagram</a><a target="_blank" rel="noopener" href="https://ig.me/m/' + h + '">Open chat</a></div>' +
-          '<details><summary>' + (out(r) ? 'What was sent' : 'What I plan to send') + '</summary>' + steps + '<div class="appr" hidden></div></details>';
+          '<details' + (out(r) ? '' : ' open') + '><summary>' + (out(r) ? 'What was sent' : 'What I plan to send') + '</summary>' + steps + '<div class="appr" hidden></div></details>';
         r.key = r.key || r.handle.replace(/^@/, '').toLowerCase();
         wireCopy(el); wireApprove(el, r); g.querySelector('.ecards').append(el);
       });
@@ -834,7 +838,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
     const needs = (m) => { const f = m.kind !== 'review' && formRows.find((x) => x.hold && x.handle === m.handle); return !!f && formCard(f).missing().length > 0; };
     const openLater = new Set(laterOpen);
     [['okd', 'Just approved', 'var(--green)', 'Deck approved'], ['final', 'You approved every change, now approve the deck', 'var(--green)', 'Changes approved'], ['review', 'To review', 'var(--green)', 'Ready to review'], ['ask', 'Your answer', 'var(--yellow)', 'Needs your answer'], ['redo', 'Being updated', 'var(--grey)', 'With Becca'], ['deck', 'Being made', 'var(--grey)', 'Being made']].forEach(([kind, name, c, tag]) => {
-      const rows = making.filter((m) => kind === (okd(m) ? 'okd' : needs(m) ? 'ask' : mkKind(m))); if (!rows.length) return; const later = false;
+      const rows = making.filter((m) => kind === (okd(m) ? (okWait(m) ? 'okd' : '') : needs(m) ? 'ask' : mkKind(m))); if (!rows.length) return; const later = false;
       const g = document.createElement(later ? 'details' : 'div'); g.className = 'group' + (later ? ' later' : ''); const head = '<div class="group-head" style="--c:' + c + '"><i></i><h2>' + name + '</h2><span>' + rows.length + '</span></div>'; g.innerHTML = (later ? '<summary>' + head + '</summary>' : head) + '<div class="ecards"></div>';
       if (later) { g.open = openLater.has(kind); g.addEventListener('toggle', () => { laterOpen[g.open ? 'add' : 'delete'](kind); g.querySelectorAll('textarea').forEach(fit); }); }
       rows.forEach((m) => {
@@ -859,7 +863,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
         const ok = el.querySelector('.okd');
         if (ok) { const id = m.handle.slice(1).toLowerCase() + '.deckok', send = (pick) => teachApi({ action: 'teach', id, pick, note: m.rev || m.slug }), good = taught[id]?.pick === 'ok' && taught[id].note === (m.rev || m.slug);
           if (good) { el.querySelector('.st').textContent = 'Deck approved'; ok.disabled = true; ok.textContent = 'Deck approved'; nx.classList.add('wait'); nx.innerHTML = '<b>Next:</b> ' + (f ? 'the form shows up in Forms' : 'the message shows up right here') + ' in about a minute, for you to approve. Nothing is sent yet.'; }
-          else ok.onclick = async () => { ok.disabled = true; try { taught = await send('ok') || taught; drawDecks(); toast(m.brand + ' deck approved, moved to Ready to send', async () => { taught = await send('undo') || taught; drawDecks(); }); } catch (x) { el.querySelector('.err').textContent = 'Not saved, please try again.'; ok.disabled = false; } }; }
+          else ok.onclick = async () => { ok.disabled = true; try { taught = await send('ok') || taught; drawDecks(); toast(m.brand + ' deck approved. Its ' + (formOf(m) ? 'form is in Forms' : 'message is in Ready to send') + ' for your yes', async () => { taught = await send('undo') || taught; drawDecks(); }); } catch (x) { el.querySelector('.err').textContent = 'Not saved, please try again.'; ok.disabled = false; } }; }
         g.querySelector('.ecards').append(el);
       });
       if (kind === 'okd') hr.prepend(g); else if (kind === 'ask') $('f-ask').append(g); else if (kind === 'final') $('x-final').append(g); else if (['redo', 'deck'].includes(kind)) lateD.push(g); else hd.append(g);
@@ -893,7 +897,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
     host.append(g);
   }
   function drawForms() {
-    const host = $('f-cards'), rows = formRows.filter((r) => !formSent(r) && !r.hold); host.textContent = ''; $('forms-count').textContent = rows.length;
+    const host = $('f-cards'), rows = formRows.filter((r) => !formSent(r) && !held(r)); host.textContent = ''; $('forms-count').textContent = rows.length;
     const next = rest.filter((r) => r.where === 'form'), g = document.createElement('div'); g.className = 'group'; g.innerHTML = '<div class="group-head"><h2>Ready for you</h2><span>' + rows.length + '</span></div><div class="ecards fc"></div>'; const box_ = g.querySelector('.ecards'); host.append(g);
     if (!rows.length) box_.innerHTML = '<div class="allsent"><b>All done</b><p>New forms show up here, already filled in.</p></div>';
     rows.forEach((r) => box_.append(formCard(r)));
