@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="#0B110F"><title>Antic pictures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}html{color-scheme:dark;-webkit-text-size-adjust:100%}body{background:#0B110F;color:#C9D2CD;font:15px/1.5 Geist,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:1180px;margin:0 auto;padding:36px 24px 80px}h1{color:#F3F6F4;font-size:30px;font-weight:500;letter-spacing:-.02em}section{margin-top:44px}h2{color:#F3F6F4;font-size:21px;font-weight:500}h2+p{margin-top:4px;color:#8B9892}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:26px 22px;margin-top:20px}figure img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:10px;cursor:zoom-in;background:#151F1B}
+figcaption{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:12px}figcaption b{display:block;color:#F3F6F4;font-weight:500}figcaption small{font-size:13.5px;color:#8B9892}
+button{flex:none;min-height:46px;padding:0 20px;border:1px solid rgba(255,255,255,.18);border-radius:999px;background:none;color:#F3F6F4;font:500 14.5px Geist,sans-serif;cursor:pointer}button:hover{border-color:#19C28E}button[aria-pressed=true]{background:#19C28E;border-color:#19C28E;color:#06120d}button:focus-visible,img:focus-visible{outline:2px solid #19C28E;outline-offset:3px}
+.err{min-height:22px;margin-top:10px;color:#F0806E}dialog{margin:auto;border:0;background:none;max-width:96vw;max-height:96vh}dialog::backdrop{background:rgba(0,0,0,.88)}dialog img{display:block;max-width:96vw;max-height:94vh;border-radius:8px;cursor:zoom-out}
+@media(max-width:640px){main{padding:24px 16px 60px}h1{font-size:25px}}
+</style></head><body><main><h1>Antic Bikes: worth switching?</h1><div id="o"></div></main><dialog><img alt="Full size picture"></dialog>
+<script>
+const S=[['pic1','Idea 1: Off the top','Riding off the top of the balloon',[['now1','In the deck now',''],['h3','Wide shot on the balloon','Shows the whole balloon, faces are small']]],
+['pic2','Idea 2: Out the back','Riding out of the Skyvan at 13,000 feet',[['now2','In the deck now',''],['h2','Wheelie on the ramp','My pick to switch in: biggest action, all three faces clear'],['h6','Resting on the ramp','Close to your new cover'],['h1','Freefall','Bike lettering would need a small fix'],['h5','Under parachutes','The end of the jump'],['h4','On the runway','Before takeoff, not in the air']]]];
+const API='https://cr-creator-deals.netlify.app/api/brand-approvals?teach=1',k=new URLSearchParams(location.hash.slice(1)).get('k')||'',D=document.querySelector('dialog');let tk,got={};
+const call=async b=>{const r=await fetch(API,{method:b?'POST':'GET',headers:{authorization:'Bearer '+tk,...(b?{'content-type':'application/json'}:{})},body:b&&JSON.stringify(b)});if(!r.ok)throw 0;return r.json()};
+const id=s=>'antic_bikes_'+s+'.change',cur=s=>(got[id(s)]?.note||'').split(' | ')[0];
+const draw=()=>{const o=document.getElementById('o');o.textContent='';S.forEach(([s,t,p,L])=>{const e=document.createElement('section');e.innerHTML='<h2>'+t+'</h2><p>'+p+'</p><div class="g">'+L.map(([f,n,w])=>'<figure><img tabindex="0" src="antic/'+f+'.jpg" alt="'+n+'"><figcaption><span><b>'+n+'</b><small>'+w+'</small></span><button type="button" data-f="'+f+'" aria-pressed="'+(cur(s)===f)+'">'+(cur(s)===f?'Picked':f.startsWith('now')?'Keep this':'Use this one')+'</button></figcaption></figure>').join('')+'</div><p class="err" role="alert"></p>';
+e.querySelectorAll('button').forEach(b=>b.onclick=async()=>{b.disabled=true;const n=L.find(x=>x[0]===b.dataset.f);try{got=await call({action:'teach',id:id(s),pick:'change',note:n[0]+' | '+t+': '+n[1]});draw()}catch(x){b.disabled=false;e.querySelector('.err').textContent='Not saved, please try again.'}});
+e.querySelectorAll('img').forEach(i=>{const z=()=>{D.firstChild.src=i.src;D.showModal()};i.onclick=z;i.onkeydown=v=>{if(v.key==='Enter')z()}});o.append(e)})};
+D.onclick=()=>D.close();(async()=>{tk=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('approve:'+k)))].map(x=>x.toString(16).padStart(2,'0')).join('');draw();try{got=await call();draw()}catch(x){}})();
+</script></body></html>
