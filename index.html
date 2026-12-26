@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta name="page-v" content="2026-12-26i">
+<meta name="page-v" content="2026-12-26j">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -781,7 +781,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
         el.append(d);
       });
       if (g.slug) { const end = document.createElement('div'); end.className = 'fx-end'; const can = m && !whole;
-        end.innerHTML = '<a target="_blank" rel="noopener" href="https://callierounds.com/' + g.slug + '/">Open deck</a>' + (can ? '<button type="button" class="all">Approve whole deck</button>' : '<button type="button" disabled>Deck approved</button>') + '<p>' + (can ? 'This approves the deck only. The message still waits for you in Ready to send.' : '') + '</p>'; el.append(end);
+        end.innerHTML = '<a target="_blank" rel="noopener" href="https://callierounds.com/' + g.slug + '/">Open deck</a>' + (can && no ? '<button type="button" disabled>Becca is making your changes</button>' : can ? '<button type="button" class="all">Approve whole deck</button>' : '<button type="button" disabled>Deck approved</button>') + '<p>' + (can && no ? 'You can approve the deck once your changes are in.' : can ? 'This approves the deck only. The message still waits for you in Ready to send.' : '') + '</p>'; el.append(end);
         const b = end.querySelector('.all'); if (b) b.onclick = async () => { const oid = okId(m), go = (pick) => teachApi({ action: 'teach', id: oid, pick, note: m.rev || m.slug }); b.disabled = true; try { taught = await go('ok') || taught; drawDecks(); toast(m.brand + ' deck approved, moved to Ready to send', async () => { taught = await go('undo') || taught; drawDecks(); }); } catch (e) { end.querySelector('p').textContent = 'Not saved, please try again.'; b.disabled = false; } }; }
       wrap.append(el);
     });
