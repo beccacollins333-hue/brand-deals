@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta name="page-v" content="2026-12-25t">
+<meta name="page-v" content="2026-12-25u">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -667,7 +667,10 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   const stale = async () => { try { const m = (await (await fetch('index.html?' + Date.now(), { cache: 'no-store' })).text()).match(/name="page-v" content="([^"]+)/); if (m && m[1] !== PAGE) return true; return (await (await fetch('data.json?' + Date.now(), { cache: 'no-store' })).json()).iv !== dataIv; } catch (e) { return false; } };
   const fresh = () => { history.replaceState(null, '', location.pathname + '?v=' + Date.now() + '#k=' + k + '&tab=' + (document.querySelector('.tab[aria-selected="true"],.tab.on,.tab.active')?.dataset.tab || 'decks') + (TEST ? '&test=1' : '')); try { sessionStorage.setItem('bd-open', JSON.stringify({ y: scrollY, o: [...document.querySelectorAll('.dcard details[open]')].map((x) => x.closest('.dcard').querySelector('.ftop b').textContent) })); } catch (e) {} location.reload(); };
   let edited = false; document.addEventListener('input', (e) => { if (e.target.closest('#view-decks') && !e.target.closest('.mk')) edited = true; });   // Reply now drafts are saved as she types
-  setInterval(async () => { if (document.hidden || edited || /TEXTAREA|INPUT/.test(document.activeElement?.tagName)) return; if (await stale()) fresh(); }, 20000);   // open cards stay open through the refresh
+  let typedAt = 0; document.addEventListener('input', () => { typedAt = Date.now(); });
+  // Callie, 25 Dec: her open tab sat on the old version because a box was still selected. Now it only waits while she is really typing (drafts are saved); unsaved deck wording gets a button instead.
+  const keepFresh = async () => { if (document.hidden || Date.now() - typedAt < 15000 || document.querySelector('#toast:not([hidden])')) return; if (!(await stale())) return; if (!edited) return fresh(); if (!$('newv')) { const b = document.createElement('button'); b.id = 'newv'; b.type = 'button'; b.textContent = 'New version, tap to refresh'; b.style.cssText = 'position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:99;padding:12px 20px;border:0;border-radius:999px;background:var(--green);color:#06120d;font:600 15px inherit;cursor:pointer'; b.onclick = fresh; document.body.append(b); } };
+  setInterval(keepFresh, 20000); document.addEventListener('visibilitychange', keepFresh); addEventListener('focus', keepFresh);
   const box = (t, label) => '<textarea rows="1" aria-label="' + esc(label) + '">' + esc(t) + '</textarea>';
   const copyBtn = (t) => '<button type="button" class="copy">' + t + '</button>';
   const step = (n, title, sub, text, acts) => '<div class="step"><h3><i>' + n + '</i>' + esc(title) + '</h3>' + (sub ? '<p>' + esc(sub) + '</p>' : '') + box(text, title) + '<div class="eact">' + acts + '</div></div>';
