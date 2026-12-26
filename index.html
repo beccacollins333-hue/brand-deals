@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta name="page-v" content="2026-12-26b">
+<meta name="page-v" content="2026-12-26c">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -259,6 +259,19 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   .next{grid-column:1}
   .who{display:flex;align-items:baseline;gap:8px}.who b{flex:none;max-width:60%}
 }
+/* change box on review cards + phone layout (Callie, 26 Dec: "continue this work off my phone") */
+.lg{font-style:normal}
+.chg{margin-top:12px;display:grid;gap:10px}.chg[hidden]{display:none}.chg textarea{width:100%;min-height:96px;resize:vertical;font-size:16px;line-height:1.45}
+.chg button{min-height:46px;border-radius:999px;background:var(--green);color:#06120D;font-size:15px;font-weight:600}.chg button:disabled{opacity:.5}
+.asked{margin-top:12px;padding:12px 14px;border:1px solid var(--line2);border-radius:12px;font-size:14px;line-height:1.45;color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere}.asked b{color:var(--green)}
+@media (max-width:640px){
+  .band{gap:14px}.band-right{gap:10px}.perfl{min-height:44px}
+  .tabs{padding:0 14px;gap:0;justify-content:space-between}.tabs.sub{justify-content:flex-start;gap:20px}.tabs:not(.sub){position:sticky;top:0;z-index:20;background:var(--panel)}.tab{min-height:48px}.tab .lg{display:none}.tab em{margin-left:5px;padding-left:6px;padding-right:6px}
+  .ftop{flex-wrap:wrap;row-gap:0}.ftop b{white-space:normal;overflow:visible;flex:1 1 60%}.ftop a{order:3;flex:1 0 100%;display:flex;align-items:center;min-height:40px;font-size:14px}
+  .dcard summary{min-height:44px;display:flex;align-items:center}
+  .mk .eact{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mk .eact>*{min-height:48px;font-size:15px}
+}
+@media (max-width:384px){.tabs{padding:0 10px}.tab{font-size:12px}.tab em{margin-left:3px;padding-left:5px;padding-right:5px;font-size:10px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
 </style>
 </head>
@@ -286,9 +299,9 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   <div class="shell">
     <nav class="tabs" role="tablist">
       <button class="tab" role="tab" data-tab="decks" aria-selected="false">Decks<em class="num" id="deck-count">0</em></button>
-      <button class="tab" role="tab" data-tab="ready" aria-selected="false">Ready to send<em class="num" id="ready-count">0</em></button>
+      <button class="tab" role="tab" data-tab="ready" aria-selected="false">Ready<i class="lg">&nbsp;to send</i><em class="num" id="ready-count">0</em></button>
       <button class="tab" role="tab" data-tab="forms" aria-selected="false">Forms<em class="num" id="forms-count">0</em></button>
-      <button class="tab" role="tab" data-tab="easy" aria-selected="true">Reply now<em class="num" id="easy-count">0</em></button>
+      <button class="tab" role="tab" data-tab="easy" aria-selected="true">Reply<i class="lg">&nbsp;now</i><em class="num" id="easy-count">0</em></button>
       <button class="tab" role="tab" data-tab="sent" aria-selected="false">Sent<em class="num" id="sent-count">0</em></button>
     </nav>
     <nav class="tabs sub" id="subtabs" role="tablist" hidden>
@@ -742,11 +755,21 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
       rows.forEach((m) => {
         const h = encodeURIComponent(m.handle.slice(1)), el = document.createElement('article'); el.className = 'ecard dcard mk'; el.style.setProperty('--c', c);
         el.innerHTML = '<div class="ftop"><b>' + esc(m.brand) + '</b><a target="_blank" rel="noopener" href="https://www.instagram.com/' + h + '/">' + esc(m.handle) + '</a><span class="st">' + tag + '</span></div><div class="need nx"></div>' + m.talk.map(([w, t]) => w === 'at' ? '<div class="from">' + esc(t) + '</div>' : '<div class="ask' + (w === 'me' ? ' me' : '') + '">' + esc(t) + '</div>').join('') +
-          '<p class="err" role="alert"></p><div class="eact">' + (m.slug ? '<a target="_blank" rel="noopener" href="https://callierounds.com/' + m.slug + '/">Open deck</a>' : '') + (kind === 'review' || kind === 'okd' ? '<button type="button" class="copy go okd">Approve deck</button>' : '') + '<a target="_blank" rel="noopener" href="https://ig.me/m/' + h + '">Open chat</a></div>';
+          '<p class="err" role="alert"></p><div class="eact">' + (m.slug ? '<a target="_blank" rel="noopener" href="https://callierounds.com/' + m.slug + '/">Open deck</a>' : '') + (kind === 'review' || kind === 'okd' ? '<button type="button" class="copy go okd">Approve deck</button>' : '') + (m.slug && kind === 'review' ? '<button type="button" class="chb" aria-expanded="false">Ask for a change</button>' : '') + '<a target="_blank" rel="noopener" href="https://ig.me/m/' + h + '">Open chat</a></div>' + (m.slug && kind === 'review' ? '<div class="asked" hidden></div><div class="chg" hidden><textarea maxlength="450" aria-label="What to change on the ' + esc(m.brand) + ' deck" placeholder="What should I change?"></textarea><button type="button">Send to Becca</button><p class="err" role="alert"></p></div>' : '');
         const f = formRows.find((x) => x.hold && x.handle === m.handle), nx = el.querySelector('.nx');
         if (f) { const fc = formCard(f), d = document.createElement('details'); d.className = 'fcard'; d.innerHTML = '<summary>Your form answers</summary>'; d.append(fc.querySelector('.qs')); el.append(d); d.addEventListener('toggle', () => d.querySelectorAll('textarea').forEach(fit));
           const say = () => { const miss = fc.missing(); nx.classList.toggle('wait', !miss.length && kind !== 'review'); nx.innerHTML = '<b>Next:</b> ' + (miss.length ? 'you answer "' + esc(miss[0]) + '" under Your form answers. ' : '') + esc(m.next); }; say(); d.addEventListener('input', say); d.addEventListener('click', () => setTimeout(say)); }
         else nx.classList.toggle('wait', kind !== 'review'), nx.innerHTML = '<b>Next:</b> ' + esc(m.next);
+        const cb = el.querySelector('.chb');
+        if (cb) { // her note goes to <slug>.change; Becca's watcher picks it up, sets pick to done when the deck is updated
+          const id = m.slug.replace(/-/g, '_') + '.change', bx = el.querySelector('.chg'), ta = bx.querySelector('textarea'), bt = bx.querySelector('button'), as = el.querySelector('.asked'), dk = 'chg-' + id;
+          const show = () => { const t = taught[id]; as.hidden = !t || !t.note; if (t && t.note) as.innerHTML = '<b>' + (t.pick === 'done' ? 'Done:' : 'Sent to Becca:') + '</b> ' + esc(t.note); }; show();
+          ta.value = store.get(dk) || ''; const open = (o) => { bx.hidden = !o; cb.setAttribute('aria-expanded', o); }; open(!!ta.value);
+          ta.addEventListener('input', () => { store.set(dk, ta.value); bx.querySelector('.err').textContent = ''; });
+          cb.onclick = () => { open(bx.hidden); if (!bx.hidden) ta.focus(); };
+          bt.onclick = async () => { const v = ta.value.trim(), t = taught[id], er = bx.querySelector('.err'); er.textContent = ''; if (!v) { er.textContent = 'Write what to change first.'; return; } bt.disabled = true;
+            try { taught = await teachApi({ action: 'teach', id, pick: 'change', note: (t && t.pick === 'change' ? t.note + '\n' : '') + v }) || taught; ta.value = ''; store.set(dk, ''); open(false); show(); } catch (x) { er.textContent = 'Not saved, please try again.'; } bt.disabled = false; };
+        }
         const ok = el.querySelector('.okd');
         if (ok) { const id = m.handle.slice(1).toLowerCase() + '.deckok', send = (pick) => teachApi({ action: 'teach', id, pick, note: m.rev || m.slug }), good = taught[id]?.pick === 'ok' && taught[id].note === (m.rev || m.slug);
           if (good) { el.querySelector('.st').textContent = 'Deck approved'; ok.disabled = true; ok.textContent = 'Deck approved'; nx.classList.add('wait'); nx.innerHTML = '<b>Next:</b> ' + (f ? 'the form shows up in Forms' : 'the message shows up right here') + ' in about a minute, for you to approve. Nothing is sent yet.'; }
