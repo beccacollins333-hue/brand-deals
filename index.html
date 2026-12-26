@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta name="page-v" content="2026-12-26l">
+<meta name="page-v" content="2026-12-26m">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -745,7 +745,9 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   const step = (n, title, sub, text, acts) => '<div class="step"><h3><i>' + n + '</i>' + esc(title) + '</h3>' + (sub ? '<p>' + esc(sub) + '</p>' : '') + box(text, title) + '<div class="eact">' + acts + '</div></div>';
   function wireCopy(el) {
     el.querySelectorAll('.copy').forEach((b) => { const ta = b.closest('.step').querySelector('textarea'), t = b.textContent; b.onclick = async () => {
-      try { await navigator.clipboard.writeText(ta.value); } catch (x) { ta.select(); document.execCommand('copy'); }
+      try { if (t === 'Copy email' && window.ClipboardItem) { // pasted into Gmail, @callie.rounds and the deck stay real, direct links (Callie, 26 Dec)
+        const h = esc(ta.value).replace(/https:\/\/callierounds\.com\/[\w\/-]*/g, (u) => '<a href="' + u + '">' + u + '</a>').replace(/@callie\.rounds/g, '<a href="https://www.instagram.com/callie.rounds/">@callie.rounds</a>').replace(/\n/g, '<br>');
+        await navigator.clipboard.write([new ClipboardItem({ 'text/plain': new Blob([ta.value], { type: 'text/plain' }), 'text/html': new Blob([h], { type: 'text/html' }) })]); } else await navigator.clipboard.writeText(ta.value); } catch (x) { ta.select(); document.execCommand('copy'); }
       b.textContent = 'Copied'; setTimeout(() => { b.textContent = t; }, 1400);
     }; });
     el.querySelectorAll('textarea').forEach((t) => { t.oninput = () => fit(t); });
