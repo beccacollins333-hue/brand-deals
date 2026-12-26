@@ -204,6 +204,10 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
 .dcard .eact{padding-top:10px;margin-top:0;flex-wrap:wrap}
 .dcard .eact .copy{flex:0 1 auto}
 .dcard .need{text-align:left}
+.appr{border-top:1px solid var(--line2);margin-top:14px;padding-top:14px}
+.appr button{width:100%;min-height:48px;border:0;border-radius:999px;background:var(--green);color:#06120D;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.appr button:disabled{opacity:.55}.appr button.undo{width:auto;min-height:44px;padding:0 20px;margin-top:10px;background:none;border:1px solid var(--line2);color:var(--text);font-size:13px}
+.appr p{margin:8px 0 0;font-size:12.5px}.appr .err{color:var(--coral)}
 .dcard .ask{white-space:pre-line}
 .dcard .ask.me{margin-left:auto;border-radius:14px 4px 14px 14px;background:rgba(25,194,142,.13)}
 .dcard summary{margin-top:16px;padding-top:14px;border-top:1px solid var(--line);color:var(--green);font-size:13px;font-weight:600;cursor:pointer}
@@ -617,6 +621,28 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   const mailText = (d) => 'Hi ' + d.greet + ',\n\nThis is Callie (@callie.rounds) reaching out. I was passed this contact to continue conversations about the opportunity to partner with ' + d.name + '!\n\nI put together a collaboration deck for you to review, linked here:\nhttps://callierounds.com/' + d.slug + '/\n\nLooking forward to discussing the opportunity further :)\n\nBest,\nCallie';
   const nudgeText = (d) => 'Hi ' + (/team$/i.test(d.greet) ? d.greet : d.name + ' team') + ',\n\nI just wanted to check in and see if your team has had a chance to look at the collaboration deck I put together, linked here:\nhttps://callierounds.com/' + d.slug + '/\n\nI\'d really love to hear your thoughts ☺️';
   const DM = "Amazing! I've just passed on a proposal to that email. Please let me know if it was well received ☺️";
+  /* Approve all (Callie, 25 Dec): her click lets Becca send exactly these words for this brand. */
+  const API = 'https://cr-creator-deals.netlify.app/api/brand-approvals', TEST = new URLSearchParams(location.hash.slice(1)).has('test');
+  const token = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode((TEST ? 'approve-test:' : 'approve:') + k)))].map((x) => x.toString(16).padStart(2, '0')).join('');
+  const approvals = async (body) => { const r = await fetch(API, { method: body ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + token, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body && JSON.stringify(body) }); const j = await r.json(); if (!r.ok) throw new Error(j.error); return j; };
+  let appr = null; const apprDraw = [];
+  const SAY = {
+    approved: () => 'Approved. Sending in a few seconds.', emailing: () => 'Sending the email now.', emailed: () => 'Email sent. Instagram message is next.', messaging: () => 'Email sent. Sending the Instagram message now.',
+    waiting: (a) => 'Email and Instagram message sent. If they don\'t answer, the check-in goes out on Instagram on ' + dlong(addDays(a.sent, 10)) + '.',
+    checking: () => 'Checking if they answered.', replied: (a) => (a.note || 'They answered') + ', so no check-in was sent.', done: () => 'Everything sent, including the check-in.', stuck: (a) => 'Paused: ' + a.note + '. Becca is on it.' };
+  function wireApprove(el, r) {
+    const host = el.querySelector('.appr'), [mail, dm, nudge] = [...el.querySelectorAll('.step textarea')];
+    const draw = (err) => {
+      const a = appr && appr[r.key], sent = r.deck.sent;
+      if (a) { [mail, dm, nudge].forEach((t, i) => { const v = [a.email, a.dm, a.nudge][i]; if (v && t.value !== v) { t.value = v; fit(t); } t.readOnly = true; }); } else [mail, dm, nudge].forEach((t) => { t.readOnly = false; });
+      host.innerHTML = (a ? '<b>' + esc((SAY[a.status] || SAY.approved)(a)) + '</b>' + (a.status === 'approved' ? '<br><button type="button" class="undo">Undo</button>' : '') : sent ? '' : appr ? '<button type="button" class="go">Approve all</button><p>I send the email and the Instagram message right away, and the check-in after 10 days if they don\'t answer.</p>' : '') + (err ? '<p class="err" role="alert">' + esc(err) + '</p>' : '');
+      host.hidden = !host.innerHTML;
+      const act = (sel, body) => { const b = host.querySelector(sel); if (b) b.onclick = async () => { b.disabled = true; try { appr = await approvals(body()); apprDraw.forEach((f) => f()); } catch (x) { draw(x.message || 'No connection, please try again.'); } }; };
+      act('.go', () => ({ action: 'approve', id: r.key, email: mail.value, dm: dm.value, nudge: nudge.value })); act('.undo', () => ({ action: 'undo', id: r.key }));
+    };
+    apprDraw.push(draw); draw();
+  }
+  const pull = async () => { try { const n = await approvals(); if (JSON.stringify(n) !== JSON.stringify(appr)) { appr = n; apprDraw.forEach((f) => f()); } } catch (e) {} };
   const box = (t, label) => '<textarea rows="1" aria-label="' + esc(label) + '">' + esc(t) + '</textarea>';
   const copyBtn = (t) => '<button type="button" class="copy">' + t + '</button>';
   const step = (n, title, sub, text, acts) => '<div class="step"><h3><i>' + n + '</i>' + esc(title) + '</h3>' + (sub ? '<p>' + esc(sub) + '</p>' : '') + box(text, title) + '<div class="eact">' + acts + '</div></div>';
@@ -645,8 +671,9 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
           '<div class="from">Instagram DM, ' + esc(d.when) + (d.exact ? '' : ' · summary, exact words not saved') + '</div>' + d.talk.map(([w, t]) => '<div class="ask' + (w === 'me' ? ' me' : '') + '">' + esc(t) + '</div>').join('') +
           (d.note ? '<div class="need">' + esc(d.note) + '</div>' : '') +
           '<div class="eact"><a target="_blank" rel="noopener" href="https://callierounds.com/' + d.slug + '/">Open deck</a><a target="_blank" rel="noopener" href="https://www.instagram.com/' + h + '/">Instagram</a><a target="_blank" rel="noopener" href="https://ig.me/m/' + h + '">Open chat</a></div>' +
-          '<details><summary>What I plan to send</summary>' + steps + '</details>';
-        wireCopy(el); g.querySelector('.ecards').append(el);
+          '<details><summary>What I plan to send</summary>' + steps + '<div class="appr" hidden></div></details>';
+        r.key = r.handle.replace(/^@/, '').toLowerCase();
+        wireCopy(el); wireApprove(el, r); g.querySelector('.ecards').append(el);
       });
       host.append(g);
     });
@@ -673,6 +700,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   document.addEventListener('pointermove', showTip); document.addEventListener('pointerdown', showTip);
   document.addEventListener('scroll', () => tip.classList.remove('on'), { passive: true });
 
+  pull(); setInterval(() => { if (!document.hidden) pull(); }, 8000);
   drawFilters(); drawEasy(); drawTracks(); drawFollow();
   const want = new URLSearchParams(location.hash.slice(1)).get('tab'); if (want) document.querySelector('.tab[data-tab="' + CSS.escape(want) + '"]')?.click();
   if (document.fonts) document.fonts.ready.then(() => document.querySelectorAll('.ecard textarea').forEach(fit));
