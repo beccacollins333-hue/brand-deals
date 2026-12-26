@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta name="page-v" content="2026-12-25u">
+<meta name="page-v" content="2026-12-25v">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -593,7 +593,12 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   /* ---------- reply now ---------- */
   const easyRows = deals.filter((d) => d.easy);
   const ekey = (r) => 'bd-done:' + r.handle + ':' + r.easy.ask.slice(0, 60);
-  const isDone = (r) => store.get(ekey(r)) === '1' || !!sentReply(r);
+  /* Needs a deck (Callie, 25 Dec): her tap moves the brand to Decks at once, on every device. needsdeck.py then adds it to the real list. */
+  const tapped = new Set(), deckKey = (r) => r.handle.replace(/^@/, '').toLowerCase() + '.deck';
+  const isDone = (r) => store.get(ekey(r)) === '1' || !!sentReply(r) || tapped.has(deckKey(r));
+  const putDecks = () => { for (let i = making.length; i--;) if (making[i].mine) making.splice(i, 1);
+    easyRows.filter((r) => tapped.has(deckKey(r)) && !making.some((m) => '.' + m.handle.toLowerCase() === '.' + r.handle.toLowerCase())).forEach((r) => making.push({ mine: true, brand: r.brand, handle: r.handle, kind: 'deck', next: 'I make the deck, you review it here, then you approve the message before it goes out.', talk: r.easy.talk || [['them', r.easy.ask]], slug: '' })); drawEasy(); drawDecks(); };
+  const deckTap = async (r, pick) => { await teachApi({ action: 'teach', id: deckKey(r), pick, note: r.brand }); tapped[pick === 'deck' ? 'add' : 'delete'](deckKey(r)); putDecks(); };
   const fit = (t) => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
   function countEasy() {
     const done = easyRows.filter(isDone).length, left = easyRows.length - done;
@@ -614,10 +619,12 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
         el.innerHTML = '<div class="ftop"><b>' + esc(r.brand) + '</b><a target="_blank" rel="noopener" href="https://www.instagram.com/' + encodeURIComponent(r.handle.replace(/^@/, '')) + '/">' + esc(r.handle) + '</a>' + (e.big ? '<span class="bigtag">Biggest</span>' : '') + (e.when ? '<span class="due">' + esc(e.when) + '</span>' : '') + '</div>' +
           (e.talk || [['them', e.ask]]).map(([w, t]) => w === 'at' ? '<div class="when">' + esc(t) + '</div>' : '<div class="ask' + (w === 'me' ? ' me' : '') + '">' + esc(t) + '</div>').join('') + (e.chat ? '<div class="when" style="color:var(--green);font-weight:600">New message to @' + esc(e.chat) + '</div>' : '') + '<textarea rows="1" aria-label="Your reply to ' + esc(r.brand) + '" placeholder="Your reply">' + esc(store.get('bd-draft:' + r.handle) ?? e.reply) + '</textarea>' +
           (e.need ? '<div class="need">' + esc(e.need) + '</div>' : '') +
-          '<div class="eact"><button type="button" class="copy go">' + (e.chat ? 'Send to @' + esc(e.chat) : 'Send') + '</button><a target="_blank" rel="noopener" href="https://ig.me/m/' + h + '">' + (e.chat ? 'Open @' + esc(e.chat) : 'Open chat') + '</a><button type="button" class="dn">' + 'I replied myself</button><button type="button" class="no">Do not respond</button></div><p class="err" role="alert"></p>';
+          '<div class="eact"><button type="button" class="copy go">' + (e.chat ? 'Send to @' + esc(e.chat) : 'Send') + '</button><a target="_blank" rel="noopener" href="https://ig.me/m/' + h + '">' + (e.chat ? 'Open @' + esc(e.chat) : 'Open chat') + '</a><button type="button" class="nd">Needs a deck</button><button type="button" class="dn">' + 'I replied myself</button><button type="button" class="no">Do not respond</button></div><p class="err" role="alert"></p>';
         const ta = el.querySelector('textarea');
         ta.oninput = () => { fit(ta); store.set('bd-draft:' + r.handle, ta.value); };
         const go = el.querySelector('.go'); if (go) go.onclick = async () => { if (/\[[^\]]+\]/.test(ta.value)) { el.querySelector('.err').textContent = 'Fill in the part in [brackets] first.'; return; } go.disabled = true; try { await sendReply(r, ta.value); } catch (x) { el.querySelector('.err').textContent = x.message || 'No connection, please try again.'; go.disabled = false; } };
+        const nd = el.querySelector('.nd'); nd.onclick = async () => { nd.disabled = true; try { await deckTap(r, 'deck'); } catch (x) { el.querySelector('.err').textContent = 'Not saved, please try again.'; nd.disabled = false; return; }
+          toast(r.brand + ' moved to Decks', async () => { await deckTap(r, 'undo'); }); };
         el.querySelector('.no').onclick = () => { store.set(ekey(r), '1'); teachApi({ action: 'teach', id: replyKey(r).replace(/\.reply$/, '.skip'), pick: 'skip', note: '' }).catch(() => {}); drawEasy(); toast(r.brand + ' removed, no reply', async () => { store.set(ekey(r), '0'); await teachApi({ action: 'teach', id: replyKey(r).replace(/\.reply$/, '.skip'), pick: 'undo', note: '' }); drawEasy(); }); };
         el.querySelector('.dn').onclick = () => { store.set(ekey(r), '1'); teachApi({ action: 'teach', id: replyKey(r).replace(/\.reply$/, '.self'), pick: 'self', note: '' }).catch(() => {}); drawEasy(); toast(r.brand + ' marked as answered', async () => { store.set(ekey(r), '0'); drawEasy(); }); };
         g.querySelector('.ecards').append(el);
@@ -782,7 +789,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
       ta.oninput = () => fit(ta); ta.onchange = () => save(taught[t.id]?.pick || t.guess); show(); host.append(el); fit(ta);
     });
   }
-  teachLeft(); teachApi().then((j) => { taught = j; teachLeft(); if (state.tab === 'teach') drawTeach(); }).catch(() => {});
+  teachLeft(); teachApi().then((j) => { taught = j; teachLeft(); easyRows.forEach((r) => { if (j[deckKey(r)]?.pick === 'deck') tapped.add(deckKey(r)); }); if (tapped.size) putDecks(); if (state.tab === 'teach') drawTeach(); }).catch(() => {});
 
   /* ---------- tooltip ---------- */
   const tip = $('tip');
