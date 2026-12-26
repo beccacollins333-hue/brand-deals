@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta name="page-v" content="2026-12-26e">
+<meta name="page-v" content="2026-12-26f">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -277,6 +277,21 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
 .dv-bar button{min-height:44px;padding:0 14px;border:1px solid var(--line2);border-radius:999px;color:var(--fg);font-size:15px;font-weight:600;white-space:nowrap;justify-self:start}.dv-bar button:last-child{justify-self:end}.dv-bar button[hidden]{display:block;visibility:hidden}
 .dv-bar b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg);font-size:15px;font-weight:600}
 .dv iframe{flex:1;width:100%;min-height:0;border:0;background:var(--panel)}
+/* Fixes: her ask, before, now (Callie, 26 Dec) */
+.fx{padding:20px 0;border-top:1px solid var(--line)}.fx:first-of-type{border-top:0;padding-top:12px}
+.fx h3{color:var(--fg);font-size:16px;font-weight:600;line-height:1.35}
+.fx-ask{margin-top:10px;padding:11px 14px;border-radius:12px;background:var(--raise);color:var(--text);font-size:15px;line-height:1.5}.fx-ask b{color:var(--dim);font-weight:500}
+.fx-ba{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:14px}.fx-ba.one{grid-template-columns:minmax(0,1fr)}
+.fx-ba>div{min-width:0}.fx-ba small{display:block;margin-bottom:7px;color:var(--dim);font-size:13px;font-weight:600}.fx-ba .now small{color:var(--green)}
+.fx-ba img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:10px;background:var(--raise);margin-bottom:10px}
+.fx-ba p{font-size:15px;line-height:1.5;white-space:pre-line;color:var(--dim)}.fx-ba .now p{color:var(--fg)}.fx-ba p b{display:block;font-weight:600}
+.fx-note{margin-top:10px;color:var(--dim);font-size:14px;line-height:1.45}
+.fx-act{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;max-width:460px}.fx-act button,.fx-end>*{min-height:48px;padding:0 16px;border:1px solid var(--line2);border-radius:999px;color:var(--fg);font-size:15px;font-weight:600}
+.fx-act button[aria-pressed=true]{border-color:var(--green);background:rgba(25,194,142,.16);color:var(--green)}.fx-act .no[aria-pressed=true]{border-color:var(--coral);background:rgba(240,128,110,.14);color:var(--coral)}
+.fx-wait{margin-top:12px;color:var(--yellow);font-size:14px}
+.fx-end{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px;padding-top:18px;border-top:1px solid var(--line);max-width:460px}.fx-end a{display:grid;place-items:center}.fx-end .all{background:var(--green);border-color:var(--green);color:#06120D}.fx-end button:disabled{opacity:.6}
+.fx-end p{grid-column:1/-1;min-height:0;padding:0;border:0;color:var(--dim);font-size:14px;font-weight:400}
+@media (max-width:640px){.fx-ba{grid-template-columns:minmax(0,1fr);gap:16px}.fx-ba .was img{width:46%;margin-bottom:8px}.tabs:not(.sub) .tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:56px;padding:6px 0}.tabs:not(.sub) .tab em{margin-left:0}}
 @media (max-width:384px){.tabs{padding:0 10px}.tab{font-size:12px}.tab em{margin-left:3px;padding-left:5px;padding-right:5px;font-size:10px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
 </style>
@@ -304,6 +319,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
 
   <div class="shell">
     <nav class="tabs" role="tablist">
+      <button class="tab" role="tab" data-tab="fixes" aria-selected="false">Fixes<em class="num" id="fix-count">0</em></button>
       <button class="tab" role="tab" data-tab="decks" aria-selected="false">Decks<em class="num" id="deck-count">0</em></button>
       <button class="tab" role="tab" data-tab="ready" aria-selected="false">Ready<i class="lg">&nbsp;to send</i><em class="num" id="ready-count">0</em></button>
       <button class="tab" role="tab" data-tab="forms" aria-selected="false">Forms<em class="num" id="forms-count">0</em></button>
@@ -316,6 +332,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
     </nav>
     <div class="filters" id="filters"></div>
 
+    <section class="view" id="view-fixes"><div id="x-groups"></div></section>
     <section class="view" id="view-decks"><div id="d-groups"></div></section>
     <section class="view" id="view-ready"><div id="r-groups"></div></section>
     <section class="view" id="view-forms"><div id="f-cards"></div></section>
@@ -436,8 +453,8 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   document.querySelectorAll('.tab').forEach((t) => { t.onclick = () => {
     state.tab = t.dataset.tab;
     document.querySelectorAll('.tab').forEach((x) => x.setAttribute('aria-selected', x === t));
-    ['decks', 'ready'].forEach((v) => $('view-' + v).classList.toggle('on', state.tab === v)); const pf = ['perf', 'replies'].includes(state.tab); $('subtabs').hidden = !pf; $('perfl').setAttribute('aria-pressed', pf); $('view-sent').classList.toggle('on', state.tab === 'sent'); $('view-teach').classList.toggle('on', state.tab === 'teach'); $('view-forms').classList.toggle('on', state.tab === 'forms'); $('view-easy').classList.toggle('on', state.tab === 'easy'); $('view-perf').classList.toggle('on', state.tab === 'perf'); $('view-replies').classList.toggle('on', state.tab === 'replies');
-    drawFilters(); if (state.tab === 'perf') drawPerf(false); else if (state.tab === 'replies') drawReplies(); else if (['decks', 'ready', 'sent'].includes(state.tab)) drawDecks(); else if (state.tab === 'teach') drawTeach(); else if (state.tab === 'forms') drawForms(); else drawEasy();
+    ['decks', 'ready', 'fixes'].forEach((v) => $('view-' + v).classList.toggle('on', state.tab === v)); const pf = ['perf', 'replies'].includes(state.tab); $('subtabs').hidden = !pf; $('perfl').setAttribute('aria-pressed', pf); $('view-sent').classList.toggle('on', state.tab === 'sent'); $('view-teach').classList.toggle('on', state.tab === 'teach'); $('view-forms').classList.toggle('on', state.tab === 'forms'); $('view-easy').classList.toggle('on', state.tab === 'easy'); $('view-perf').classList.toggle('on', state.tab === 'perf'); $('view-replies').classList.toggle('on', state.tab === 'replies');
+    drawFilters(); if (state.tab === 'perf') drawPerf(false); else if (state.tab === 'replies') drawReplies(); else if (['decks', 'ready', 'sent', 'fixes'].includes(state.tab)) drawDecks(); else if (state.tab === 'teach') drawTeach(); else if (state.tab === 'forms') drawForms(); else drawEasy();
   }; });
 
   $('perfl').onclick = () => document.querySelector('.tab[data-tab="perf"]').click();
@@ -708,7 +725,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   /* Open deck = over the dashboard, Back returns to the same card. The phone's own back swipe works too. Cmd/ctrl click still opens a tab. */
   const dv = document.createElement('div'); dv.className = 'dv'; dv.hidden = true; dv.tabIndex = -1; dv.style.outline = 'none'; dv.setAttribute('role', 'dialog'); dv.setAttribute('aria-label', 'Deck');
   dv.innerHTML = '<div class="dv-bar"><button type="button">\u2039 Back</button><b></b><button type="button">Next deck \u203a</button></div>'; document.body.append(dv);
-  const [dvBack, dvNext] = dv.querySelectorAll('button'), dvLinks = () => [...document.querySelectorAll('.dcard a[href^="https://callierounds.com/"]')].filter((a) => a.offsetParent && a.textContent === 'Open deck'); let dvUrl = '', dvFrom = null, dvY = 0;
+  const [dvBack, dvNext] = dv.querySelectorAll('button'), dvLinks = () => [...document.querySelectorAll('.view.on .dcard a[href^="https://callierounds.com/"]')].filter((a) => a.offsetParent && a.textContent === 'Open deck'); let dvUrl = '', dvFrom = null, dvY = 0;
   const dvShow = (a) => { dvUrl = a.href; dvFrom = a; dv.querySelector('iframe')?.remove(); const f = document.createElement('iframe'); f.title = 'Deck'; f.allow = 'autoplay; fullscreen'; f.src = a.href; dv.append(f); const L = dvLinks(), i = L.findIndex((x) => x.href === a.href); dv.querySelector('b').textContent = a.closest('.dcard')?.querySelector('.ftop b')?.textContent || 'Deck'; dvNext.hidden = i < 0 || i === L.length - 1; };
   const dvClose = () => { if (dv.hidden) return; dv.hidden = true; dv.querySelector('iframe')?.remove(); document.documentElement.style.overflow = ''; const a = dvLinks().find((x) => x.href === dvUrl); if (a && a !== dvOpened) a.closest('.dcard').scrollIntoView({ block: 'center' }); else scrollTo(0, dvY); setTimeout(() => { history.scrollRestoration = 'auto'; }, 300); };
   let dvOpened = null;
@@ -736,7 +753,37 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
     const bar = document.createElement('div'); bar.className = 'cats'; const show = () => { gs.forEach((g) => { const on = nameOf(g) === chipOn[id]; g.classList.toggle('off', !on); if (on) { if (g.tagName === 'DETAILS') g.open = true; g.querySelectorAll('textarea').forEach(fit); } }); bar.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', names[i] === chipOn[id])); };
     bar.innerHTML = gs.map((g, i) => '<button type="button">' + esc(names[i]) + (g.querySelector('.group-head span') ? '<b>' + esc(g.querySelector('.group-head span').textContent) + '</b>' : '') + '</button>').join(''); bar.querySelectorAll('button').forEach((b, i) => { b.onclick = () => { chipOn[id] = names[i]; show(); }; }); host.prepend(bar); show(); };
   const laterOpen = new Set();
+  /* ---------- fixes ---------- */
+  const fixes = data.fixes || [], fxId = (g, x) => (g.slug || 'all').replace(/-/g, '_') + '_' + x.id + '.fix', fxOf = (g, x) => { const t = taught[fxId(g, x)]; return t && (t.pick === 'ok' || t.pick === 'no') && t.note.startsWith('v' + x.v + '|') ? { pick: t.pick, note: t.note.slice(t.note.indexOf('|') + 1) } : null; };
+  const fxDeck = (g) => making.find((m) => g.slug && m.slug === g.slug && m.kind === 'review'), fxDone = (g) => { const m = fxDeck(g); return g.slug ? !m || okd(m) : g.items.every((x) => fxOf(g, x)?.pick === 'ok'); };
+  function drawFixes() {
+    const host = $('x-groups'); $('fix-count').textContent = fixes.reduce((n, g) => n + (g.slug && fxDone(g) && fxDeck(g) ? 0 : g.items.filter((x) => !x.wait && !fxOf(g, x)).length), 0);
+    if (host.contains(document.activeElement) && document.activeElement.tagName === 'TEXTAREA') return;
+    host.innerHTML = fixes.length ? '' : '<div class="allsent"><b>No fixes waiting</b><p>When you ask for a change, it shows up here once it is made.</p></div>';
+    const side = (o, now) => o ? '<div class="' + (now ? 'now' : 'was') + '"><small>' + (now ? 'Now' : 'Before') + '</small>' + (o.img ? '<img loading="lazy" src="' + esc(o.img) + '" alt="' + (now ? 'New' : 'Old') + ' picture">' : '') + (o.t || !o.img ? '<p>' + (o.h && o.t ? '<b>' + esc(o.h) + '</b>' : '') + esc(o.t || o.h || '') + '</p>' : '') + '</div>' : '';
+    const wrap = document.createElement('div'); wrap.className = 'ecards'; host.append(wrap);
+    [...fixes].sort((a, b) => fxDone(a) - fxDone(b)).forEach((g) => {
+      const el = document.createElement('article'), m = fxDeck(g), whole = !!(m && okd(m)); el.className = 'ecard dcard'; const left = g.items.filter((x) => !x.wait && !fxOf(g, x)).length, no = g.items.some((x) => fxOf(g, x)?.pick === 'no'), wait = g.items.some((x) => x.wait);
+      el.style.setProperty('--c', whole || !left && !no ? 'var(--green)' : 'var(--yellow)');
+      el.innerHTML = '<div class="ftop"><b>' + esc(g.brand) + '</b><span class="st">' + (whole ? 'Deck approved' : left ? left + (left === 1 ? ' fix' : ' fixes') + ' to check' : no || wait ? 'With Becca' : 'All fixes approved') + '</span></div>';
+      if (!whole) g.items.forEach((x) => {
+        const id = fxId(g, x), d = document.createElement('div'), dk = 'fix-' + id + x.v; d.className = 'fx'; const s = fxOf(g, x);
+        d.innerHTML = '<h3>' + esc(x.label) + '</h3><div class="fx-ask"><b>You asked:</b> ' + esc(x.ask) + '</div><div class="fx-ba' + (x.a && x.b ? '' : ' one') + '">' + side(x.b, false) + side(x.a, true) + '</div>' + (x.note ? '<p class="fx-note">' + esc(x.note) + '</p>' : '') +
+          (x.wait ? '<p class="fx-wait">Still being made. It shows up here when it is ready.</p>' : '<div class="fx-act"><button type="button" class="ok" aria-pressed="' + (s?.pick === 'ok') + '">' + (s?.pick === 'ok' ? 'Approved' : 'Approve') + '</button><button type="button" class="no" aria-pressed="' + (s?.pick === 'no') + '">Not right</button></div><div class="asked"' + (s?.pick === 'no' ? '' : ' hidden') + '><b>Sent to Becca:</b> ' + esc(s?.note || '') + '</div><div class="chg" hidden><textarea maxlength="400" aria-label="What is not right: ' + esc(x.label) + '" placeholder="What is not right?"></textarea><button type="button">Send to Becca</button></div><p class="err" role="alert"></p>');
+        if (!x.wait) { const q = (c) => d.querySelector(c), ta = q('textarea'), er = q('.err'), bx = q('.chg'); ta.value = store.get(dk) || ''; bx.hidden = !ta.value;
+          const put = async (b, pick, note) => { b.disabled = true; er.textContent = ''; try { taught = await teachApi({ action: 'teach', id, pick, note: 'v' + x.v + '|' + note }) || taught; store.set(dk, ''); document.activeElement?.blur?.(); drawFixes(); } catch (e) { er.textContent = 'Not saved, please try again.'; b.disabled = false; } };
+          q('.ok').onclick = (e) => put(e.currentTarget, s?.pick === 'ok' ? 'undo' : 'ok', ''); q('.no').onclick = () => { bx.hidden = !bx.hidden; if (!bx.hidden) ta.focus(); };
+          ta.oninput = () => store.set(dk, ta.value); bx.querySelector('button').onclick = (e) => { const v = ta.value.trim(); if (!v) { er.textContent = 'Write what is not right first.'; return; } put(e.currentTarget, 'no', v); }; }
+        el.append(d);
+      });
+      if (g.slug) { const end = document.createElement('div'); end.className = 'fx-end'; const can = m && !whole;
+        end.innerHTML = '<a target="_blank" rel="noopener" href="https://callierounds.com/' + g.slug + '/">Open deck</a>' + (can ? '<button type="button" class="all">Approve whole deck</button>' : '<button type="button" disabled>Deck approved</button>') + '<p>' + (can ? 'This approves the deck only. The message still waits for you in Ready to send.' : '') + '</p>'; el.append(end);
+        const b = end.querySelector('.all'); if (b) b.onclick = async () => { const oid = okId(m), go = (pick) => teachApi({ action: 'teach', id: oid, pick, note: m.rev || m.slug }); b.disabled = true; try { taught = await go('ok') || taught; drawDecks(); toast(m.brand + ' deck approved, moved to Ready to send', async () => { taught = await go('undo') || taught; drawDecks(); }); } catch (e) { end.querySelector('p').textContent = 'Not saved, please try again.'; b.disabled = false; } }; }
+      wrap.append(el);
+    });
+  }
   function drawDecks() {
+    drawFixes();
     const wasOpen = new Set([...document.querySelectorAll('#d-groups .dcard details[open], #r-groups .dcard details[open], #s-groups .dcard details[open]')].map((x) => x.closest('.dcard').querySelector('.ftop b').textContent)); const hd = $('d-groups'), hr = $('r-groups'), hs = $('s-groups'); hd.textContent = hr.textContent = hs.textContent = ''; apprDraw.length = 0; const left = deckRows.filter((r) => !out(r)).length + making.filter(okd).length; counts();
     if (!left) hr.innerHTML = '<div class="allsent"><b>All sent</b><p>A deck shows up here once you approve it.</p></div>';
     if (!making.some((m) => m.kind === 'review' && !okd(m))) hd.innerHTML = '';
