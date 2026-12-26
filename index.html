@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta name="page-v" content="2026-12-25n">
+<meta name="page-v" content="2026-12-25o">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -724,7 +724,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
     const host = $('f-cards'), rows = formRows.filter((r) => !formSent(r)); host.textContent = ''; $('forms-count').textContent = rows.length;
     if (!rows.length) { host.innerHTML = '<div class="allsent"><b>All done</b><p>New forms show up here, already filled in.</p></div>'; return; }
     rows.forEach((r) => {
-      const dk = 'bd-form2:' + formKey(r); let v; try { v = JSON.parse(store.get(dk)); } catch (e) {} if (!Array.isArray(v) || v.length !== r.qs.length) v = r.qs.map((q) => q.v);
+      const dk = 'bd-form2:' + formKey(r) + (r.rev || ''); let v; try { v = JSON.parse(store.get(dk)); } catch (e) {} if (!Array.isArray(v) || v.length !== r.qs.length) v = r.qs.map((q) => q.v);
       const save = () => store.set(dk, JSON.stringify(v)), h = encodeURIComponent(r.handle.replace(/^@/, ''));
       const el = document.createElement('article'); el.className = 'ecard fcard';
       el.innerHTML = '<div class="ftop"><b>' + esc(r.brand) + '</b><a target="_blank" rel="noopener" href="https://www.instagram.com/' + h + '/">' + esc(r.handle) + '</a></div>' + ((r.talk || []).length ? r.talk.map(([w, t]) => w === 'at' ? '<div class="when">' + esc(t) + '</div>' : '<div class="ask' + (w === 'me' ? ' me' : '') + '">' + esc(t) + '</div>').join('') : '<div class="from">' + esc(r.said) + '</div>') + '<div class="qs"></div><p class="err" role="alert"></p><div class="eact"><button type="button" class="copy go">Approve form</button><a target="_blank" rel="noopener" href="' + esc(r.url) + '">Open form</a><button type="button" class="no">Do not fill</button></div>';
@@ -737,6 +737,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
         el.querySelector('.qs').append(f);
       });
       const err = el.querySelector('.err'), finish = async (body, text) => { try { if (!appr) throw new Error('Still loading, please try again.'); appr = await approvals(body); drawForms(); toast(text, async () => { appr = await approvals({ action: 'undo', id: formKey(r) }); drawForms(); }); } catch (x) { err.textContent = x.message || 'No connection, please try again.'; el.querySelector('.go').disabled = false; } };
+      if (r.hold) { const g = el.querySelector('.go'); g.disabled = true; g.textContent = 'Waiting for the deck'; g.style.opacity = .5; err.textContent = r.hold; }
       el.querySelector('.go').onclick = (ev) => { const miss = r.qs.findIndex((q, i) => empty(i)); if (miss >= 0) { err.textContent = 'Still needs you: ' + r.qs[miss].q; el.querySelectorAll('.q')[miss].scrollIntoView({ behavior: 'smooth', block: 'center' }); return; } ev.target.disabled = true; finish({ action: 'approve', id: formKey(r), email: JSON.stringify(v), dm: 'Form', nudge: 'No check-in' }, r.brand + ' form approved'); };
       el.querySelector('.no').onclick = () => finish({ action: 'approve', id: formKey(r), email: 'Do not fill', dm: 'Form', nudge: 'No check-in' }, r.brand + ' form removed');
       host.append(el);
