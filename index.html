@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta name="page-v" content="2026-12-25d">
+<meta name="page-v" content="2026-12-25h">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -202,13 +202,14 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
 .dcard .step h3 i{display:grid;place-items:center;flex:none;width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.09);color:var(--fg);font-size:11px;font-style:normal}
 .dcard .step p{margin-top:5px;color:var(--dim);font-size:12.5px;overflow-wrap:anywhere}
 .dcard textarea{width:100%;font-size:14px}
+#e-groups .eact{flex-wrap:wrap}#e-groups .eact .copy{flex:1 0 100%;min-height:46px;font-size:15px}#e-groups .eact>*:not(.copy){flex:1 0 auto}
 .dcard .eact{padding-top:10px;margin-top:0;flex-wrap:wrap}
 .dcard .eact .copy{flex:0 1 auto}
-.dcard .need{text-align:left}
+.dcard .need{text-align:left}.ecard .when{margin-top:12px;color:var(--dim);font-size:12px;text-align:center}.ecard .when+.ask{margin-top:6px}.ecard .ask{white-space:pre-line}.ecard .ask.me{margin-left:auto;border-radius:14px 4px 14px 14px;background:rgba(25,194,142,.13)}
 .appr{border-top:1px solid var(--line2);margin-top:14px;padding-top:14px}
 .appr button{width:100%;min-height:48px;border:0;border-radius:999px;background:var(--green);color:#06120D;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
 .appr button:disabled{opacity:.55}.appr button.undo{width:auto;min-height:44px;padding:0 20px;margin-top:10px;background:none;border:1px solid var(--line2);color:var(--text);font-size:13px}
-.toast{position:fixed;left:16px;right:16px;bottom:22px;width:max-content;margin:0 auto;z-index:50;display:flex;align-items:center;gap:14px;max-width:calc(100vw - 32px);padding:8px 8px 8px 20px;border-radius:999px;background:var(--fg);color:#0B100E;font-size:14px;font-weight:600}.toast[hidden]{display:none}.toast button{min-height:44px;padding:0 20px;border:0;border-radius:999px;background:#0B100E;color:#fff;font:inherit;cursor:pointer}.picks{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 10px}.picks button{min-height:44px;padding:0 16px;border:1px solid var(--line2);border-radius:999px;background:none;color:var(--fg);font:inherit;font-size:13.5px;cursor:pointer}.picks button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#06120D;font-weight:700}.tintro{margin:0 0 20px;color:var(--dim);font-size:15px;max-width:60ch}#view-teach .ftop b{white-space:normal;overflow:visible}#view-teach .err{margin:6px 0 0;color:var(--coral);font-size:13px}#view-teach .err:empty{display:none}
+.toast{position:fixed;left:16px;right:16px;bottom:22px;width:max-content;margin:0 auto;z-index:50;display:flex;align-items:center;gap:14px;max-width:calc(100vw - 32px);padding:8px 8px 8px 20px;border-radius:999px;background:var(--fg);color:#0B100E;font-size:14px;font-weight:600}.toast[hidden]{display:none}.toast button{min-height:44px;padding:0 20px;border:0;border-radius:999px;background:#0B100E;color:#fff;font:inherit;cursor:pointer}.picks{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 10px}.picks button{min-height:44px;padding:0 16px;border:1px solid var(--line2);border-radius:999px;background:none;color:var(--fg);font:inherit;font-size:13.5px;cursor:pointer}.picks button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#06120D;font-weight:700}.tintro{margin:0 0 20px;color:var(--dim);font-size:15px;max-width:60ch}#view-teach .ftop b{white-space:normal;overflow:visible}#view-teach .err,.ecard>.err{margin:6px 0 0;color:var(--coral);font-size:13px}#view-teach .err:empty,.ecard>.err:empty{display:none}
 .allsent{padding:70px 20px;text-align:center}.allsent b{font-size:26px;font-weight:500}.allsent p{margin:8px 0 0;color:var(--dim)}
 .appr p{margin:8px 0 0;font-size:12.5px}.appr .err{color:var(--coral)}
 .dcard .ask{white-space:pre-line}
@@ -590,33 +591,33 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   /* ---------- reply now ---------- */
   const easyRows = deals.filter((d) => d.easy);
   const ekey = (r) => 'bd-done:' + r.handle + ':' + r.easy.ask.slice(0, 60);
-  const isDone = (r) => store.get(ekey(r)) === '1';
+  const isDone = (r) => store.get(ekey(r)) === '1' || !!sentReply(r);
   const fit = (t) => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
   function countEasy() {
     const done = easyRows.filter(isDone).length, left = easyRows.length - done;
     $('e-left').textContent = left; $('easy-count').textContent = left;
     $('e-bar').style.width = pct(done, easyRows.length) + '%';
   }
+  const replyKey = (r) => r.handle.replace(/^@/, '').toLowerCase() + '.reply';
+  let sentReply = () => null, sendReply = null;
   function drawEasy() {
     const host = $('e-groups'); host.textContent = '';
     [['quick', 'They asked you something', 'var(--green)'], ['gift', 'Free product or trip only', 'var(--yellow)'], ['old', 'Old chats you never answered', 'var(--grey)']].forEach(([id, name, c]) => {
-      const rows = easyRows.filter((r) => r.easy.group === id).sort((a, b) => isDone(a) - isDone(b) || (b.easy.big ? 1 : 0) - (a.easy.big ? 1 : 0) || (a.easy.n ?? -1) - (b.easy.n ?? -1)); if (!rows.length) return;
+      const rows = easyRows.filter((r) => r.easy.group === id && !isDone(r)).sort((a, b) => isDone(a) - isDone(b) || (b.easy.big ? 1 : 0) - (a.easy.big ? 1 : 0) || (a.easy.n ?? -1) - (b.easy.n ?? -1)); if (!rows.length) return;
       const g = document.createElement('div'); g.className = 'group';
       g.innerHTML = '<div class="group-head" style="--c:' + c + '"><i></i><h2>' + name + '</h2><span>' + rows.length + '</span></div><div class="ecards"></div>';
       rows.forEach((r) => {
         const e = r.easy, h = encodeURIComponent((e.chat || r.handle).replace(/^@/, ''));
         const el = document.createElement('article'); el.className = 'ecard' + (e.big ? ' big' : '') + (isDone(r) ? ' done' : '');
         el.innerHTML = '<div class="ftop"><b>' + esc(r.brand) + '</b><a target="_blank" rel="noopener" href="https://www.instagram.com/' + encodeURIComponent(r.handle.replace(/^@/, '')) + '/">' + esc(r.handle) + '</a>' + (e.big ? '<span class="bigtag">Biggest</span>' : '') + (e.when ? '<span class="due">' + esc(e.when) + '</span>' : '') + '</div>' +
-          '<div class="ask">' + esc(e.ask) + '</div><textarea rows="1" aria-label="Your reply to ' + esc(r.brand) + '" placeholder="Your reply">' + esc(e.reply) + '</textarea>' +
+          (e.talk || [['them', e.ask]]).map(([w, t]) => w === 'at' ? '<div class="when">' + esc(t) + '</div>' : '<div class="ask' + (w === 'me' ? ' me' : '') + '">' + esc(t) + '</div>').join('') + '<textarea rows="1" aria-label="Your reply to ' + esc(r.brand) + '" placeholder="Your reply">' + esc(store.get('bd-draft:' + r.handle) ?? e.reply) + '</textarea>' +
           (e.need ? '<div class="need">' + esc(e.need) + '</div>' : '') +
-          '<div class="eact"><button type="button" class="copy">Copy reply</button><a target="_blank" rel="noopener" href="https://ig.me/m/' + h + '">Open chat</a><button type="button" class="dn">' + (isDone(r) ? 'Undo' : 'Done') + '</button></div>';
-        const ta = el.querySelector('textarea'), cp = el.querySelector('.copy');
-        ta.oninput = () => fit(ta);
-        cp.onclick = async () => {
-          try { await navigator.clipboard.writeText(ta.value); } catch (x) { ta.select(); document.execCommand('copy'); }
-          cp.textContent = 'Copied'; setTimeout(() => { cp.textContent = 'Copy reply'; }, 1400);
-        };
-        el.querySelector('.dn').onclick = (ev) => { const d = !isDone(r); store.set(ekey(r), d ? '1' : '0'); el.classList.toggle('done', d); ev.target.textContent = d ? 'Undo' : 'Done'; countEasy(); };
+          '<div class="eact"><button type="button" class="copy go">Send</button><a target="_blank" rel="noopener" href="https://ig.me/m/' + h + '">Open chat</a><button type="button" class="dn">' + 'I replied myself</button><button type="button" class="no">Do not respond</button></div><p class="err" role="alert"></p>';
+        const ta = el.querySelector('textarea');
+        ta.oninput = () => { fit(ta); store.set('bd-draft:' + r.handle, ta.value); };
+        const go = el.querySelector('.go'); if (go) go.onclick = async () => { if (/\[[^\]]+\]/.test(ta.value)) { el.querySelector('.err').textContent = 'Fill in the part in [brackets] first.'; return; } go.disabled = true; try { await sendReply(r, ta.value); } catch (x) { el.querySelector('.err').textContent = x.message || 'No connection, please try again.'; go.disabled = false; } };
+        el.querySelector('.no').onclick = () => { store.set(ekey(r), '1'); teachApi({ action: 'teach', id: replyKey(r).replace(/\.reply$/, '.skip'), pick: 'skip', note: '' }).catch(() => {}); drawEasy(); toast(r.brand + ' removed, no reply', async () => { store.set(ekey(r), '0'); await teachApi({ action: 'teach', id: replyKey(r).replace(/\.reply$/, '.skip'), pick: 'undo', note: '' }); drawEasy(); }); };
+        el.querySelector('.dn').onclick = () => { store.set(ekey(r), '1'); drawEasy(); toast(r.brand + ' marked as answered', async () => { store.set(ekey(r), '0'); drawEasy(); }); };
         g.querySelector('.ecards').append(el);
       });
       host.append(g);
@@ -646,21 +647,23 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
       if (a) { [mail, dm, nudge].forEach((t, i) => { const v = [a.email, a.dm, a.nudge][i]; if (v && t.value !== v) { t.value = v; if (t.tagName) fit(t); } t.readOnly = true; }); } else [mail, dm, nudge].forEach((t) => { t.readOnly = false; });
       host.innerHTML = (a ? '<b>' + esc((SAY[a.status] || SAY.approved)(a).replace(r.deck.to ? /^$/ : /Email sent\. |Email and /, '').replace(/^Instagram m/, 'Instagram m')) + '</b>' + (a.status === 'approved' ? '<br><button type="button" class="undo">Undo</button>' : '') : sent ? '' : appr ? '<button type="button" class="go">Approve all</button><p>' + (r.deck.to ? 'I send the email and the Instagram message right away' : 'I send the Instagram message right away') + (r.deck.once ? '.' : ', and the check-in after 10 days if they don\'t answer.') + '</p>' : '') + (err ? '<p class="err" role="alert">' + esc(err) + '</p>' : '');
       host.hidden = !host.innerHTML;
-      const act = (sel, body) => { const b = host.querySelector(sel); if (b) b.onclick = async () => { b.disabled = true; if (sel === '.go' && await stale()) { draw('Some words changed since you opened this, so I am refreshing it. Please read it and click again.'); setTimeout(fresh, 3500); return; } try { appr = await approvals(body()); drawDecks(); if (sel === '.go') toast(r); } catch (x) { draw(x.message || 'No connection, please try again.'); } }; };
+      const act = (sel, body) => { const b = host.querySelector(sel); if (b) b.onclick = async () => { b.disabled = true; if (sel === '.go' && await stale()) { draw('Some words changed since you opened this, so I am refreshing it. Please read it and click again.'); setTimeout(fresh, 3500); return; } try { appr = await approvals(body()); drawDecks(); if (sel === '.go') toast(r.deck.name + ' approved, sending now', async () => { appr = await approvals({ action: 'undo', id: r.key }); drawDecks(); }); } catch (x) { draw(x.message || 'No connection, please try again.'); } }; };
       act('.go', () => ({ action: 'approve', id: r.key, email: mail.value, dm: dm.value, nudge: nudge.value })); act('.undo', () => ({ action: 'undo', id: r.key }));
     };
     apprDraw.push(draw); draw();
   }
   // Callie, 25 Dec: Decks holds only what still needs her click. The click moves it to Sent at once; Undo shows at the bottom for 20 seconds.
   const out = (r) => { const a = appr && appr[r.key || r.handle.replace(/^@/, '').toLowerCase()]; return !!(r.deck.sent || a); };
-  let toastT; const toast = (r) => { const t = $('toast'); clearTimeout(toastT); t.innerHTML = '<span>' + esc(r.deck.name) + ' approved, sending now</span><button type="button">Undo</button>'; t.hidden = false; toastT = setTimeout(() => { t.hidden = true; }, 20000);
-    t.querySelector('button').onclick = async () => { clearTimeout(toastT); try { appr = await approvals({ action: 'undo', id: r.key }); drawDecks(); t.hidden = true; } catch (x) { t.firstChild.textContent = x.message || 'Too late to undo'; } }; };
+  sentReply = (r) => appr && appr[replyKey(r)];
+  sendReply = async (r, dm) => { if (!appr) throw new Error('Still loading, please try again.'); if (!dm.trim()) throw new Error('Write the reply first.'); appr = await approvals({ action: 'approve', id: replyKey(r), email: 'Instagram only', dm, nudge: 'No check-in' }); store.set('bd-draft:' + r.handle, dm); drawEasy(); toast(r.brand + ' approved, sending now', async () => { appr = await approvals({ action: 'undo', id: replyKey(r) }); drawEasy(); }); };
+  let toastT; const toast = (text, undo) => { const t = $('toast'); clearTimeout(toastT); t.innerHTML = '<span>' + esc(text) + '</span><button type="button">Undo</button>'; t.hidden = false; toastT = setTimeout(() => { t.hidden = true; }, 20000);
+    t.querySelector('button').onclick = async () => { clearTimeout(toastT); try { await undo(); t.hidden = true; } catch (x) { t.firstChild.textContent = x.message || 'Too late to undo'; } }; };
   const outKey = () => deckRows.filter(out).map((r) => r.key || r.handle).join();
-  const pull = async () => { try { const was = outKey(), n = await approvals(); if (JSON.stringify(n) !== JSON.stringify(appr)) { appr = n; if (outKey() !== was) drawDecks(); else apprDraw.forEach((f) => f()); } } catch (e) {} };
+  const pull = async () => { try { const was = outKey(), n = await approvals(); if (JSON.stringify(n) !== JSON.stringify(appr)) { const rs = () => easyRows.filter((r) => sentReply(r)).map(replyKey).join(), wr = rs(); appr = n; if (rs() !== wr) drawEasy(); if (outKey() !== was) drawDecks(); else apprDraw.forEach((f) => f()); } } catch (e) {} };
   const PAGE = document.querySelector('meta[name=page-v]').content;   // bump on every page edit: open tabs then replace themselves
   const stale = async () => { try { const m = (await (await fetch('index.html?' + Date.now(), { cache: 'no-store' })).text()).match(/name="page-v" content="([^"]+)/); if (m && m[1] !== PAGE) return true; return (await (await fetch('data.json?' + Date.now(), { cache: 'no-store' })).json()).iv !== dataIv; } catch (e) { return false; } };
   const fresh = () => { history.replaceState(null, '', location.pathname + '?v=' + Date.now() + '#k=' + k + '&tab=' + (document.querySelector('.tab[aria-selected="true"],.tab.on,.tab.active')?.dataset.tab || 'decks') + (TEST ? '&test=1' : '')); try { sessionStorage.setItem('bd-open', JSON.stringify({ y: scrollY, o: [...document.querySelectorAll('.dcard details[open]')].map((x) => x.closest('.dcard').querySelector('.ftop b').textContent) })); } catch (e) {} location.reload(); };
-  let edited = false; document.addEventListener('input', () => { edited = true; });
+  let edited = false; document.addEventListener('input', (e) => { if (e.target.closest('#view-decks')) edited = true; });   // Reply now drafts are saved as she types
   setInterval(async () => { if (document.hidden || edited || /TEXTAREA|INPUT/.test(document.activeElement?.tagName)) return; if (await stale()) fresh(); }, 20000);   // open cards stay open through the refresh
   const box = (t, label) => '<textarea rows="1" aria-label="' + esc(label) + '">' + esc(t) + '</textarea>';
   const copyBtn = (t) => '<button type="button" class="copy">' + t + '</button>';
@@ -674,7 +677,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
     el.querySelectorAll('details').forEach((x) => x.addEventListener('toggle', () => x.querySelectorAll('textarea').forEach(fit)));
   }
   function drawDecks() {
-    const hd = $('d-groups'), hs = $('s-groups'); hd.textContent = hs.textContent = ''; apprDraw.length = 0; const left = deckRows.filter((r) => !out(r)).length; $('deck-count').textContent = left; $('sent-count').textContent = deckRows.length - left;
+    const wasOpen = new Set([...document.querySelectorAll('#d-groups details[open], #s-groups details[open]')].map((x) => x.closest('.dcard').querySelector('.ftop b').textContent)); const hd = $('d-groups'), hs = $('s-groups'); hd.textContent = hs.textContent = ''; apprDraw.length = 0; const left = deckRows.filter((r) => !out(r)).length; $('deck-count').textContent = left; $('sent-count').textContent = deckRows.length - left;
     if (!left) hd.innerHTML = '<div class="allsent"><b>All sent</b><p>Nothing here needs you. New decks show up once you approve them.</p></div>';
     const TAG = { ready: ['var(--green)', 'Deck approved'], review: ['var(--yellow)', 'Deck to review'], sent: ['var(--blue)', 'Sent'] };
     [['yes', 'They said yes', 'var(--green)'], ['open', 'They asked you to email', 'var(--blue)'], ['std', 'Standard reply, no real interest shown yet', 'var(--grey)'], ['sent', 'Sent', 'var(--blue)']].forEach(([id, name, c]) => {
@@ -708,6 +711,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
       wireCopy(el); g.querySelector('.ecards').append(el);
     });
     hs.append(g);
+    document.querySelectorAll('#d-groups .dcard, #s-groups .dcard').forEach((c) => { const x = c.querySelector('details'); if (x && wasOpen.has(c.querySelector('.ftop b').textContent)) x.open = true; });
     [hd, hs].forEach((x) => x.querySelectorAll('textarea').forEach(fit));
   }
   $('deck-count').textContent = deckRows.filter((r) => dstate(r.deck) !== 'sent').length;
