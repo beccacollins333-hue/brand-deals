@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta name="page-v" content="2026-12-25s">
+<meta name="page-v" content="2026-12-25t">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -704,17 +704,17 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
       host.append(g);
     });
     // Callie, 25 Dec: "create a deck" = the brand moves here at once; every card says what happens next. A form that waits on a deck sits here too.
-    [['deck', 'Decks to make', 'var(--yellow)', 'Deck to make'], ['review', 'Almost ready for your review', 'var(--green)', 'Almost ready'], ['redo', 'Decks to update', 'var(--grey)', 'Deck to update']].forEach(([kind, name, c, tag]) => {
+    [['review', 'Decks for you to review', 'var(--green)', 'Ready to review'], ['deck', 'Decks to make', 'var(--yellow)', 'Deck to make'], ['redo', 'Decks to update', 'var(--grey)', 'Deck to update']].forEach(([kind, name, c, tag]) => {
       const rows = making.filter((m) => m.kind === kind); if (!rows.length) return;
       const g = document.createElement('div'); g.className = 'group'; g.innerHTML = '<div class="group-head" style="--c:' + c + '"><i></i><h2>' + name + '</h2><span>' + rows.length + '</span></div><div class="ecards"></div>';
       rows.forEach((m) => {
         const h = encodeURIComponent(m.handle.slice(1)), el = document.createElement('article'); el.className = 'ecard dcard mk'; el.style.setProperty('--c', c);
         el.innerHTML = '<div class="ftop"><b>' + esc(m.brand) + '</b><a target="_blank" rel="noopener" href="https://www.instagram.com/' + h + '/">' + esc(m.handle) + '</a><span class="st">' + tag + '</span></div><div class="need nx"></div>' + m.talk.map(([w, t]) => w === 'at' ? '<div class="from">' + esc(t) + '</div>' : '<div class="ask' + (w === 'me' ? ' me' : '') + '">' + esc(t) + '</div>').join('') +
-          '<div class="eact">' + (m.slug ? '<a target="_blank" rel="noopener" href="https://callierounds.com/' + m.slug + '/">Open deck so far</a>' : '') + '<a target="_blank" rel="noopener" href="https://ig.me/m/' + h + '">Open chat</a></div>';
+          '<div class="eact">' + (m.slug ? '<a target="_blank" rel="noopener" href="https://callierounds.com/' + m.slug + '/">Open deck</a>' : '') + '<a target="_blank" rel="noopener" href="https://ig.me/m/' + h + '">Open chat</a></div>';
         const f = formRows.find((x) => x.hold && x.handle === m.handle), nx = el.querySelector('.nx');
         if (f) { const fc = formCard(f), d = document.createElement('details'); d.className = 'fcard'; d.innerHTML = '<summary>Your form answers</summary>'; d.append(fc.querySelector('.qs')); el.append(d); d.addEventListener('toggle', () => d.querySelectorAll('textarea').forEach(fit));
-          const say = () => { const miss = fc.missing(); nx.classList.toggle('wait', !miss.length); nx.innerHTML = '<b>Next:</b> ' + (miss.length ? 'you answer "' + esc(miss[0]) + '" under Your form answers. ' : '') + esc(m.next); }; say(); d.addEventListener('input', say); d.addEventListener('click', () => setTimeout(say)); }
-        else nx.classList.add('wait'), nx.innerHTML = '<b>Next:</b> ' + esc(m.next);
+          const say = () => { const miss = fc.missing(); nx.classList.toggle('wait', !miss.length && kind !== 'review'); nx.innerHTML = '<b>Next:</b> ' + (miss.length ? 'you answer "' + esc(miss[0]) + '" under Your form answers. ' : '') + esc(m.next); }; say(); d.addEventListener('input', say); d.addEventListener('click', () => setTimeout(say)); }
+        else nx.classList.toggle('wait', kind !== 'review'), nx.innerHTML = '<b>Next:</b> ' + esc(m.next);
         g.querySelector('.ecards').append(el);
       });
       hd.append(g);
