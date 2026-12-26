@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="#0B110F"><title>Your new brands</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0B110F;--panel:#101815;--raise:#151F1B;--line:rgba(255,255,255,.12);--fg:#F3F6F4;--text:#C9D2CD;--dim:#94A19B;--green:#19C28E;--coral:#F0806E;--yellow:#F2C14E}
+*{box-sizing:border-box;margin:0;padding:0}html{color-scheme:dark;-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--text);font:400 15px/1.45 Geist,-apple-system,sans-serif}
+main{max-width:760px;margin:0 auto;padding:28px 16px 72px}
+h1{color:var(--fg);font-size:28px;font-weight:500;letter-spacing:-.02em}h2{color:var(--fg);font-size:19px;font-weight:500;margin:36px 0 4px}
+.sub{color:var(--dim);margin-top:4px}ul{list-style:none;margin-top:16px;display:grid;gap:8px}
+li{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+li.approve,li.take{border-color:var(--green)}li.deny{opacity:.6}
+.who{flex:1;min-width:0}.who b{color:var(--fg);font-weight:600;display:block}.who a{display:inline-block;padding:5px 0;color:var(--green);text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.who small{display:block;color:var(--dim);font-size:13px}.who .hold{color:var(--yellow)}
+.b{display:flex;gap:8px}button{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:var(--raise);color:var(--fg);font:500 14px Geist,sans-serif;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:2px solid var(--fg);outline-offset:2px}button:disabled{opacity:.5}
+button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#06120D}button.no[aria-pressed=true]{background:var(--coral);border-color:var(--coral);color:#1D0805}
+.err{color:var(--coral);font-size:13px}
+@media(max-width:520px){li{flex-wrap:wrap}.who{flex-basis:100%}.b{width:100%}.b button{flex:1}}
+</style></head><body><main id="m"><h1>Your new brands</h1><p class="sub" id="s">Loading</p></main>
+<script>
+(async()=>{
+const $=(i)=>document.getElementById(i),h=new URLSearchParams(location.hash.slice(1));let k=h.get('k');
+try{if(k)localStorage.setItem('bd-k',k);else k=localStorage.getItem('bd-k')}catch(e){}
+const b64=(s)=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4)),(c)=>c.charCodeAt(0));
+let d,got,token;
+const API='https://cr-creator-deals.netlify.app/api/brand-approvals?teach=1';
+const api=async(b)=>{const r=await fetch(API,{method:b?'POST':'GET',headers:{authorization:'Bearer '+token,...(b?{'content-type':'application/json'}:{})},body:b&&JSON.stringify(b)});const j=await r.json();if(!r.ok)throw new Error(j.error);return j};
+try{
+ if(!k)throw 0;const e=await(await fetch('split-data.json?'+Date.now(),{cache:'no-store'})).json();
+ const key=await crypto.subtle.importKey('raw',b64(k),'AES-GCM',false,['decrypt']);
+ d=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(e.iv)},key,b64(e.ct))));
+ token=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode((h.has('test')?'approve-test:':'approve:')+k)))].map(x=>x.toString(16).padStart(2,'0')).join('');
+}catch(e){$('s').textContent='This page needs your private link.';return}
+try{got=await api()}catch(e){$('s').textContent='Could not load your answers. Please refresh the page.';return}
+const id=(x)=>x[1]+'.split',pick=(x)=>got[id(x)]?.pick||'';
+const count=()=>{const n=d.mine.filter(x=>!pick(x)).length;$('s').textContent=n?n+' left to decide':'All decided. Tell Becca you are done.'};
+const list=(rows,btns)=>{const ul=document.createElement('ul');rows.forEach(x=>{
+ const li=document.createElement('li'),w=document.createElement('div');w.className='who';
+ const el=(t,c,s)=>{const n=document.createElement(t);if(c)n.className=c;n.textContent=s;w.append(n);return n};
+ el('b','',x[0]);const a=el('a','','@'+x[1]);a.href='https://www.instagram.com/'+x[1]+'/';a.target='_blank';a.rel='noopener';
+ if(x[2])el('small','',x[2]);if(x[3])el('small','hold','On hold while Kyle rechecks it');const err=el('p','err','');err.setAttribute('role','status');
+ const b=document.createElement('div');b.className='b';
+ const show=()=>{const p=pick(x);li.className=p;b.querySelectorAll('button').forEach(q=>q.setAttribute('aria-pressed',q.dataset.p===p));count()};
+ btns.forEach(([p,t])=>{const q=document.createElement('button');q.type='button';q.dataset.p=p;q.textContent=t;q.setAttribute('aria-label',t+' '+x[0]);if(p==='deny')q.className='no';
+  q.onclick=async()=>{const all=b.querySelectorAll('button');all.forEach(z=>z.disabled=true);err.textContent='';try{got=await api({action:'teach',id:id(x),pick:pick(x)===p?'':p,note:''})}catch(e){err.textContent='Not saved, please try again.'}all.forEach(z=>z.disabled=false);show()};b.append(q)});
+ li.append(w,b);ul.append(li);show()});$('m').append(ul)};
+list(d.mine,[['approve','Approve'],['deny','Deny']]);
+const t=document.createElement('h2');t.textContent="Kyle's half";const p=document.createElement('p');p.className='sub';p.textContent='Tap the button on any you would rather have.';$('m').append(t,p);
+list(d.kyle,[['take','I want this']]);
+})();
+</script></body></html>
