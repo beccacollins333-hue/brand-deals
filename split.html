@@ -46,8 +46,8 @@ const list=(rows,btns)=>{const ul=document.createElement('ul');rows.forEach(x=>{
  btns.forEach(([p,t])=>{const q=document.createElement('button');q.type='button';q.dataset.p=p;q.textContent=t;q.setAttribute('aria-label',t+' '+x[0]);if(p==='deny')q.className='no';
   q.onclick=async()=>{const all=b.querySelectorAll('button');all.forEach(z=>z.disabled=true);err.textContent='';try{got=await api({action:'teach',id:id(x),pick:pick(x)===p?'':p,note:''})}catch(e){err.textContent='Not saved, please try again.'}all.forEach(z=>z.disabled=false);show()};b.append(q)});
  li.append(w,b);ul.append(li);show()});$('m').append(ul)};
-list(d.mine,[['approve','Approve'],['deny','Deny']]);
-const t=document.createElement('h2');t.textContent="Kyle's half";const p=document.createElement('p');p.className='sub';p.textContent='Tap the button on any you would rather have.';$('m').append(t,p);
-list(d.kyle,[['take','I want this']]);
+list(d.mine,[['approve','Mine'],['deny','Kyle']]);
+if(d.kyle.length){const t=document.createElement('h2');t.textContent="Kyle's half";const p=document.createElement('p');p.className='sub';p.textContent='Tap the button on any you would rather have.';$('m').append(t,p);
+list(d.kyle,[['take','I want this']]);}
 })();
 </script></body></html>
