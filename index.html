@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta name="page-v" content="2026-12-26o">
+<meta name="page-v" content="2026-12-26p">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -300,6 +300,8 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
 .withb{margin-top:34px;border-top:1px solid var(--line2)}.withb>summary{display:flex;align-items:center;gap:9px;min-height:56px;color:var(--dim);font-size:15px;font-weight:500;cursor:pointer;list-style:none}.withb>summary::-webkit-details-marker{display:none}.withb>summary::before{content:"";width:7px;height:7px;border-right:2px solid;border-bottom:2px solid;transform:rotate(-45deg);transition:transform .15s}.withb[open]>summary::before{transform:rotate(45deg)}.withb>summary b{color:var(--mute);font-weight:600}
 #e-ask:not(:empty){margin-top:34px}.rcard .chg{margin-top:12px}
+.what{margin:4px 0 18px}.what h3{margin:0 0 10px;font-size:15px;font-weight:600;color:var(--fg)}.what ul{margin:0;padding:0;list-style:none;display:grid;gap:12px}.what li{display:grid;grid-template-columns:132px minmax(0,1fr);gap:14px;align-items:start}.what li>div:only-child{grid-column:1/-1}.what img{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:8px}.what b{color:var(--fg);font-size:14.5px;font-weight:600}.what p{margin:4px 0 0;color:var(--text);font-size:14px;line-height:1.5}#x-final:not(:empty)+#x-groups:not(:empty){margin-top:38px}
+@media (max-width:640px){.what li{grid-template-columns:104px minmax(0,1fr);gap:12px}}
 </style>
 </head>
 <body>
@@ -325,7 +327,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
 
   <div class="shell">
     <nav class="tabs" role="tablist">
-      <button class="tab" role="tab" data-tab="fixes" aria-selected="false">Fixes<em class="num" id="fix-count">0</em></button>
+      <button class="tab" role="tab" data-tab="fixes" aria-selected="false">Changes<em class="num" id="fix-count">0</em></button>
       <button class="tab" role="tab" data-tab="decks" aria-selected="false">Decks<em class="num" id="deck-count">0</em></button>
       <button class="tab" role="tab" data-tab="ready" aria-selected="false">Ready<i class="lg">&nbsp;to send</i><em class="num" id="ready-count">0</em></button>
       <button class="tab" role="tab" data-tab="forms" aria-selected="false">Forms<em class="num" id="forms-count">0</em></button>
@@ -338,7 +340,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
     </nav>
     <div class="filters" id="filters"></div>
 
-    <section class="view" id="view-fixes"><div id="x-groups"></div></section>
+    <section class="view" id="view-fixes"><div id="x-final"></div><div id="x-groups"></div></section>
     <section class="view" id="view-decks"><div id="d-groups"></div></section>
     <section class="view" id="view-ready"><div id="r-groups"></div></section>
     <section class="view" id="view-forms"><div id="f-ask"></div><div id="f-cards"></div></section>
@@ -721,7 +723,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
     t.querySelector('button').onclick = async () => { clearTimeout(toastT); try { await undo(); t.hidden = true; } catch (x) { t.firstChild.textContent = x.message || 'Too late to undo'; } }; };
   // Callie, 25 Dec night: Decks = not approved yet; approving moves it to Ready to send; sending moves it to Sent.
   const okId = (m) => m.handle.slice(1).toLowerCase() + '.deckok', okd = (m) => m.kind === 'review' && taught[okId(m)]?.pick === 'ok' && taught[okId(m)].note === (m.rev || m.slug);
-  const counts = () => { $('deck-count').textContent = making.filter((m) => ['review', 'final'].includes(mkKind(m)) && !(m.kind !== 'review')).length; $('ready-count').textContent = deckRows.filter((r) => !out(r)).length + making.filter(okd).length; $('sent-count').textContent = deckRows.filter(out).length + rest.filter((r) => r.where === 'sent').length; };
+  const counts = () => { $('deck-count').textContent = making.filter((m) => mkKind(m) === 'review').length; $('ready-count').textContent = deckRows.filter((r) => !out(r)).length + making.filter(okd).length; $('sent-count').textContent = deckRows.filter(out).length + rest.filter((r) => r.where === 'sent').length; };
   const outKey = () => deckRows.filter(out).map((r) => r.key || r.handle).join();
   const pull = async () => { try { const was = outKey(), n = await approvals(); if (JSON.stringify(n) !== JSON.stringify(appr)) { const rs = () => easyRows.filter((r) => sentReply(r)).map(replyKey).join(), wr = rs(), fs = () => formRows.filter(formSent).map(formKey).join(), wf = fs(); appr = n; if (rs() !== wr) drawEasy(); if (fs() !== wf) drawForms(); counts(); if (outKey() !== was) drawDecks(); else apprDraw.forEach((f) => f()); } } catch (e) {} };
   const PAGE = document.querySelector('meta[name=page-v]').content;   // bump on every page edit: open tabs then replace themselves
@@ -768,15 +770,16 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   const mkKind = (m) => okd(m) ? 'okd' : m.kind !== 'review' ? m.kind : ({ open: 'check', becca: 'withb', done: 'final' })[fxState(m.slug)] || 'review';
   const foldOpen = new Set();
   const fold = (n, body) => { const d = document.createElement('details'), id = body.dataset.f || (body.dataset.f = body.querySelector('h2').textContent); d.className = 'withb'; d.innerHTML = '<summary>With Becca <b>' + n + '</b></summary>'; d.append(body); d.open = foldOpen.has(id); d.addEventListener('toggle', () => foldOpen[d.open ? 'add' : 'delete'](id)); return d; };
+  const changed = (m) => { const xs = fixes.filter((g) => g.slug === m.slug).flatMap((g) => g.items).filter((x) => x.a && !x.wait); return xs.length ? '<div class="what"><h3>What changed</h3><ul>' + xs.map((x) => '<li>' + (x.a.img ? '<img loading="lazy" src="' + esc(x.a.img) + '" alt="">' : '') + '<div><b>' + esc(x.label) + '</b><p>' + esc(x.a.img || !x.a.t ? 'You asked: ' + x.ask : 'Now: ' + x.a.t) + '</p></div></li>').join('') + '</ul></div>' : ''; };
   const noteOf = (m) => taught[(m.slug || '').replace(/-/g, '_') + '.change'];
   function drawFixes() {
     const host = $('x-groups'), hidden = (g) => { const m = fxDeck(g); return g.slug && (m ? okd(m) : !g.late); }, mine = fixes.filter((g) => !hidden(g) && fxGroup(g) === 'open'), hers = fixes.filter((g) => !hidden(g) && fxGroup(g) === 'becca'), noted = making.filter((m) => mkKind(m) === 'withb' && !hers.some((g) => g.slug === m.slug));
     $('fix-count').textContent = mine.reduce((n, g) => n + g.items.filter((x) => !x.wait && !fxOf(g, x)).length, 0);
     if (host.contains(document.activeElement) && document.activeElement.tagName === 'TEXTAREA') return;
-    host.innerHTML = mine.length ? '' : '<div class="allsent"><b>Nothing to check right now</b><p>When a change you asked for is made, it shows up here.</p></div>';
+    host.innerHTML = mine.length ? '' : $('x-final').children.length ? '' : '<div class="allsent"><b>No changes to review</b><p>When a change you asked for is made, it shows up here.</p></div>';
     const side = (o, now) => o ? '<div class="' + (now ? 'now' : 'was') + '"><small>' + (now ? 'Now' : 'Before') + '</small>' + (o.img ? '<img loading="lazy" src="' + esc(o.img) + '" alt="' + (now ? 'New' : 'Old') + ' picture">' : '') + (o.close ? '<small>Your face, up close</small><img loading="lazy" src="' + esc(o.close) + '" alt="Close-up of the face">' : '') + (o.t || !o.img ? '<p>' + (o.h && o.t ? '<b>' + esc(o.h) + '</b>' : '') + esc(o.t || o.h || '') + '</p>' : '') + '</div>' : '';
     const sec = (name, c, n) => { const d = document.createElement('div'); d.className = 'group'; d.innerHTML = '<div class="group-head" style="--c:' + c + '"><i></i><h2>' + name + '</h2><span>' + n + '</span></div><div class="ecards"></div>'; host.append(d); return d.lastChild; };
-    const w1 = mine.length && sec('Needs you', 'var(--yellow)', mine.length), w2 = hers.length + noted.length && sec('Changes I am making', 'var(--grey)', hers.length + noted.length);
+    const w1 = mine.length && sec('Changes for you to review', 'var(--yellow)', mine.length), w2 = hers.length + noted.length && sec('Changes I am making', 'var(--grey)', hers.length + noted.length);
     noted.forEach((m) => { const el = document.createElement('article'); el.className = 'ecard dcard'; el.style.setProperty('--c', 'var(--grey)'); el.innerHTML = '<div class="ftop"><b>' + esc(m.brand) + '</b><span class="st">With Becca</span></div><div class="asked"><b>You asked:</b> ' + esc(noteOf(m)?.note || '') + '</div>'; w2.append(el); });
     hers.forEach((g) => { const el = document.createElement('article'); el.className = 'ecard dcard'; el.style.setProperty('--c', 'var(--grey)');
       el.innerHTML = '<div class="ftop"><b>' + esc(g.brand) + '</b><span class="st">With Becca</span></div>' + g.items.filter((x) => x.wait || fxOf(g, x)?.pick === 'no').map((x) => '<div class="fx"><h3>' + esc(x.label) + '</h3><div class="asked"><b>You asked:</b> ' + esc(fxOf(g, x)?.note || x.ask) + '</div></div>').join('') + '<p class="fx-wait">Nothing to do here. It moves back up when it is ready.</p>'; w2.append(el); });
@@ -791,7 +794,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
         d.innerHTML = '<h3>' + esc(x.label) + '</h3><div class="fx-ask"><b>You asked:</b> ' + esc(x.ask) + '</div><div class="fx-ba' + (x.a && x.b ? '' : ' one') + '">' + side(x.b, false) + side(x.a, true) + '</div>' + (x.opts ? '<div class="fx-opts' + (x.opts[0].img ? '' : ' txt') + '">' + x.opts.map((o, i) => '<figure>' + (o.img ? '<img loading="lazy" src="' + esc(o.img) + '" alt="Option ' + (i + 1) + '">' : '') + '<figcaption>' + (i + 1) + '. ' + esc(o.t) + (o.b ? ' <b>' + esc(o.b) + '</b>' : '') + '</figcaption><button type="button" data-o="' + (i + 1) + '" aria-pressed="' + (s?.pick === 'ok' && s.note === 'option ' + (i + 1)) + '">' + (s?.pick === 'ok' && s.note === 'option ' + (i + 1) ? 'Picked' : 'Use this one') + '</button></figure>').join('') + '</div>' : '') + (x.note ? '<p class="fx-note">' + esc(x.note) + '</p>' : '') +
           (x.wait ? '<p class="fx-wait">Still being made. It shows up here when it is ready.</p>' : '<div class="fx-act' + (x.opts ? ' solo' : '') + '"><button type="button" class="ok"' + (x.opts ? ' hidden' : '') + ' aria-pressed="' + (s?.pick === 'ok') + '">' + (s?.pick === 'ok' ? 'Approved' : 'Approve') + '</button><button type="button" class="no" aria-pressed="' + (s?.pick === 'no') + '">' + (x.opts ? 'None of these' : 'Not right') + '</button></div><div class="asked"' + (s?.pick === 'no' ? '' : ' hidden') + '><b>Sent to Becca:</b> ' + esc(s?.note || '') + '</div><div class="chg" hidden><textarea maxlength="400" aria-label="What is not right: ' + esc(x.label) + '" placeholder="What is not right?"></textarea><button type="button">Send to Becca</button></div><p class="err" role="alert"></p>');
         if (!x.wait) { const q = (c) => d.querySelector(c), ta = q('textarea'), er = q('.err'), bx = q('.chg'); ta.value = store.get(dk) || ''; bx.hidden = !ta.value;
-          const put = async (b, pick, note) => { b.disabled = true; er.textContent = ''; try { taught = await teachApi({ action: 'teach', id, pick, note: 'v' + x.v + '|' + note }) || taught; store.set(dk, ''); document.activeElement?.blur?.(); const now = fxGroup(g); drawDecks(); toast(now === 'open' ? (pick === 'ok' ? 'Approved: ' : 'Sent to Becca: ') + x.label : now === 'becca' ? g.brand + ' is with Becca. It comes back here when it is ready' : pick === 'ok' && note ? g.brand + ': got it, Becca is putting it in' : g.slug && fxDeck(g) ? g.brand + ' changes approved. It is at the top of Decks for your final yes' : g.brand + ' approved', async () => { taught = await teachApi({ action: 'teach', id, pick: 'undo', note: 'v' + x.v + '|' }) || taught; drawDecks(); }); } catch (e) { er.textContent = 'Not saved, please try again.'; b.disabled = false; } };
+          const put = async (b, pick, note) => { b.disabled = true; er.textContent = ''; try { taught = await teachApi({ action: 'teach', id, pick, note: 'v' + x.v + '|' + note }) || taught; store.set(dk, ''); document.activeElement?.blur?.(); const now = fxGroup(g); drawDecks(); toast(now === 'open' ? (pick === 'ok' ? 'Approved: ' : 'Sent to Becca: ') + x.label : now === 'becca' ? g.brand + ' is with Becca. It comes back here when it is ready' : pick === 'ok' && note ? g.brand + ': got it, Becca is putting it in' : g.slug && fxDeck(g) ? g.brand + ' changes approved. Now approve the deck, right here' : g.brand + ' approved', async () => { taught = await teachApi({ action: 'teach', id, pick: 'undo', note: 'v' + x.v + '|' }) || taught; drawDecks(); }); } catch (e) { er.textContent = 'Not saved, please try again.'; b.disabled = false; } };
           d.querySelectorAll('[data-o]').forEach((o) => { o.onclick = () => put(o, 'ok', 'option ' + o.dataset.o); });
           q('.ok').onclick = (e) => put(e.currentTarget, s?.pick === 'ok' ? 'undo' : 'ok', ''); q('.no').onclick = () => { bx.hidden = !bx.hidden; if (!bx.hidden) ta.focus(); };
           ta.oninput = () => store.set(dk, ta.value); bx.querySelector('button').onclick = (e) => { const v = ta.value.trim(); if (!v) { er.textContent = 'Write what is not right first.'; return; } put(e.currentTarget, 'no', v); }; }
@@ -803,8 +806,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
     if (hers.length + noted.length) host.append(fold(hers.length + noted.length, w2.parentNode));
   }
   function drawDecks() {
-    drawFixes();
-    const wasOpen = new Set([...document.querySelectorAll('#d-groups .dcard details[open], #r-groups .dcard details[open], #s-groups .dcard details[open]')].map((x) => x.closest('.dcard').querySelector('.ftop b').textContent)); const hd = $('d-groups'), hr = $('r-groups'), hs = $('s-groups'); hd.textContent = hr.textContent = hs.textContent = $('f-ask').textContent = ''; apprDraw.length = 0; const left = deckRows.filter((r) => !out(r)).length + making.filter(okd).length; counts();
+    const wasOpen = new Set([...document.querySelectorAll('#d-groups .dcard details[open], #x-final .dcard details[open], #r-groups .dcard details[open], #s-groups .dcard details[open]')].map((x) => x.closest('.dcard').querySelector('.ftop b').textContent)); const hd = $('d-groups'), hr = $('r-groups'), hs = $('s-groups'); hd.textContent = hr.textContent = hs.textContent = $('f-ask').textContent = $('x-final').textContent = ''; apprDraw.length = 0; const left = deckRows.filter((r) => !out(r)).length + making.filter(okd).length; counts();
     if (!left) hr.innerHTML = '<div class="allsent"><b>All sent</b><p>A deck shows up here once you approve it.</p></div>';
     const lateD = [];
     const TAG = { ready: ['var(--green)', 'Deck approved'], review: ['var(--yellow)', 'Deck to review'], sent: ['var(--blue)', 'Sent'] };
@@ -831,18 +833,19 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
     // Callie, 25 Dec: "create a deck" = the brand moves here at once; every card says what happens next. A form that waits on a deck sits here too.
     const needs = (m) => { const f = m.kind !== 'review' && formRows.find((x) => x.hold && x.handle === m.handle); return !!f && formCard(f).missing().length > 0; };
     const openLater = new Set(laterOpen);
-    [['okd', 'Just approved', 'var(--green)', 'Deck approved'], ['final', 'Changes are in, one last look', 'var(--green)', 'Changes are in'], ['review', 'To review', 'var(--green)', 'Ready to review'], ['ask', 'Your answer', 'var(--yellow)', 'Needs your answer'], ['redo', 'Being updated', 'var(--grey)', 'With Becca'], ['deck', 'Being made', 'var(--grey)', 'Being made']].forEach(([kind, name, c, tag]) => {
+    [['okd', 'Just approved', 'var(--green)', 'Deck approved'], ['final', 'You approved every change, now approve the deck', 'var(--green)', 'Changes approved'], ['review', 'To review', 'var(--green)', 'Ready to review'], ['ask', 'Your answer', 'var(--yellow)', 'Needs your answer'], ['redo', 'Being updated', 'var(--grey)', 'With Becca'], ['deck', 'Being made', 'var(--grey)', 'Being made']].forEach(([kind, name, c, tag]) => {
       const rows = making.filter((m) => kind === (okd(m) ? 'okd' : needs(m) ? 'ask' : mkKind(m))); if (!rows.length) return; const later = false;
       const g = document.createElement(later ? 'details' : 'div'); g.className = 'group' + (later ? ' later' : ''); const head = '<div class="group-head" style="--c:' + c + '"><i></i><h2>' + name + '</h2><span>' + rows.length + '</span></div>'; g.innerHTML = (later ? '<summary>' + head + '</summary>' : head) + '<div class="ecards"></div>';
       if (later) { g.open = openLater.has(kind); g.addEventListener('toggle', () => { laterOpen[g.open ? 'add' : 'delete'](kind); g.querySelectorAll('textarea').forEach(fit); }); }
       rows.forEach((m) => {
         const h = encodeURIComponent(m.handle.slice(1)), el = document.createElement('article'); el.className = 'ecard dcard mk'; el.style.setProperty('--c', c);
-        el.innerHTML = '<div class="ftop"><b>' + esc(m.brand) + '</b><a target="_blank" rel="noopener" href="https://www.instagram.com/' + h + '/">' + esc(m.handle) + '</a><span class="st">' + tag + '</span></div><div class="need nx"></div>' + m.talk.map(([w, t]) => w === 'at' ? '<div class="from">' + esc(t) + '</div>' : '<div class="ask' + (w === 'me' ? ' me' : '') + '">' + esc(t) + '</div>').join('') +
+        el.innerHTML = '<div class="ftop"><b>' + esc(m.brand) + '</b><a target="_blank" rel="noopener" href="https://www.instagram.com/' + h + '/">' + esc(m.handle) + '</a><span class="st">' + tag + '</span></div><div class="need nx"></div>' + (kind === 'final' ? changed(m) : '') + m.talk.map(([w, t]) => w === 'at' ? '<div class="from">' + esc(t) + '</div>' : '<div class="ask' + (w === 'me' ? ' me' : '') + '">' + esc(t) + '</div>').join('') +
           '<p class="err" role="alert"></p><div class="eact">' + (m.slug ? '<a target="_blank" rel="noopener" href="https://callierounds.com/' + m.slug + '/">Open deck</a>' : '') + (kind === 'review' || kind === 'final' || kind === 'okd' ? '<button type="button" class="copy go okd">Approve deck</button>' : '') + (m.slug && m.kind === 'review' && kind !== 'okd' ? '<button type="button" class="chb" aria-expanded="false">Ask for a change</button>' : '') + '<a target="_blank" rel="noopener" href="https://ig.me/m/' + h + '">Open chat</a></div>' + (m.slug && m.kind === 'review' && kind !== 'okd' ? '<div class="asked" hidden></div><div class="chg" hidden><textarea maxlength="450" aria-label="What to change on the ' + esc(m.brand) + ' deck" placeholder="What is wrong with it?"></textarea><button type="button">Send to Becca</button><p class="err" role="alert"></p></div>' : '');
         const f = formRows.find((x) => x.hold && x.handle === m.handle), nx = el.querySelector('.nx');
         if (f) { const fc = formCard(f), d = document.createElement('details'); d.className = 'fcard'; d.innerHTML = '<summary>Your form answers</summary>'; d.append(fc.querySelector('.qs')); el.append(d); d.addEventListener('toggle', () => d.querySelectorAll('textarea').forEach(fit));
-          const say = () => { const miss = fc.missing(); nx.classList.toggle('wait', !miss.length && kind !== 'review'); nx.innerHTML = '<b>Next:</b> ' + (miss.length ? 'you answer "' + esc(miss[0]) + '" under Your form answers. ' : '') + esc(m.next); }; say(); d.addEventListener('input', say); d.addEventListener('click', () => setTimeout(say)); }
-        else nx.classList.toggle('wait', !['review', 'final'].includes(kind)), nx.innerHTML = '<b>Next:</b> ' + esc(kind === 'final' ? 'all your changes are in. Open the deck one last time, then approve it.' : m.next);
+          const say = () => { const miss = fc.missing(); nx.classList.toggle('wait', !miss.length && kind !== 'review'); nx.innerHTML = '<b>Next:</b> ' + (miss.length ? 'you answer "' + esc(miss[0]) + '" under Your form answers. ' : '') + esc(kind === 'final' ? 'you already approved the changes below. Approve the deck and their form is ready for you in Forms.' : m.next); }; say(); d.addEventListener('input', say); d.addEventListener('click', () => setTimeout(say)); }
+        else nx.classList.toggle('wait', !['review', 'final'].includes(kind)), nx.innerHTML = '<b>Next:</b> ' + esc(kind === 'final' ? 'you already approved the changes below. Approve the deck and it moves to Ready to send.' : m.next);
+        if (kind === 'final') { const d = document.createElement('details'); d.className = 'fcard'; d.innerHTML = '<summary>Your messages with them</summary>'; [...el.querySelectorAll(':scope > .from, :scope > .ask')].forEach((x) => d.append(x)); if (d.children.length > 1) el.append(d); }
         const cb = el.querySelector('.chb');
         if (cb) { // her note goes to <slug>.change; Becca's watcher picks it up, sets pick to done when the deck is updated
           const id = m.slug.replace(/-/g, '_') + '.change', bx = el.querySelector('.chg'), ta = bx.querySelector('textarea'), bt = bx.querySelector('button'), as = el.querySelector('.asked'), dk = 'chg-' + id;
@@ -851,7 +854,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
           ta.addEventListener('input', () => { store.set(dk, ta.value); bx.querySelector('.err').textContent = ''; });
           cb.onclick = () => { open(bx.hidden); if (!bx.hidden) ta.focus(); };
           bt.onclick = async () => { const v = ta.value.trim(), t = taught[id], er = bx.querySelector('.err'); er.textContent = ''; if (!v) { er.textContent = 'Write what to change first.'; return; } bt.disabled = true;
-            try { taught = await teachApi({ action: 'teach', id, pick: 'change', note: (t && t.pick === 'change' ? t.note + '\n' : '') + v }) || taught; ta.value = ''; store.set(dk, ''); open(false); drawDecks(); toast(m.brand + ' moved to Fixes. I am on it', async () => { taught = await teachApi({ action: 'teach', id, pick: 'done', note: '' }) || taught; drawDecks(); }); return; } catch (x) { er.textContent = 'Not saved, please try again.'; } bt.disabled = false; };
+            try { taught = await teachApi({ action: 'teach', id, pick: 'change', note: (t && t.pick === 'change' ? t.note + '\n' : '') + v }) || taught; ta.value = ''; store.set(dk, ''); open(false); drawDecks(); toast(m.brand + ' moved to Changes. I am on it', async () => { taught = await teachApi({ action: 'teach', id, pick: 'done', note: '' }) || taught; drawDecks(); }); return; } catch (x) { er.textContent = 'Not saved, please try again.'; } bt.disabled = false; };
         }
         const ok = el.querySelector('.okd');
         if (ok) { const id = m.handle.slice(1).toLowerCase() + '.deckok', send = (pick) => teachApi({ action: 'teach', id, pick, note: m.rev || m.slug }), good = taught[id]?.pick === 'ok' && taught[id].note === (m.rev || m.slug);
@@ -859,9 +862,10 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
           else ok.onclick = async () => { ok.disabled = true; try { taught = await send('ok') || taught; drawDecks(); toast(m.brand + ' deck approved, moved to Ready to send', async () => { taught = await send('undo') || taught; drawDecks(); }); } catch (x) { el.querySelector('.err').textContent = 'Not saved, please try again.'; ok.disabled = false; } }; }
         g.querySelector('.ecards').append(el);
       });
-      if (kind === 'okd') hr.prepend(g); else if (kind === 'ask') $('f-ask').append(g); else if (['redo', 'deck'].includes(kind)) lateD.push(g); else hd.append(g);
+      if (kind === 'okd') hr.prepend(g); else if (kind === 'ask') $('f-ask').append(g); else if (kind === 'final') $('x-final').append(g); else if (['redo', 'deck'].includes(kind)) lateD.push(g); else hd.append(g);
     });
-    if (!hd.children.length) hd.innerHTML = '<div class="allsent"><b>No decks to review</b><p>New decks show up here, and so do decks once your changes are in.</p></div>';
+    drawFixes(); $('fix-count').textContent = +$('fix-count').textContent + $('x-final').querySelectorAll('.ecard').length;
+    if (!hd.children.length) hd.innerHTML = '<div class="allsent"><b>No decks to review</b><p>New decks show up here. Decks you asked me to change are in Changes.</p></div>';
     if (lateD.length) { const w = document.createElement('div'); lateD.forEach((g) => w.append(g)); hd.append(fold(w.querySelectorAll('.ecard').length, w)); }
     [['sent', 'Waiting on them', 'var(--blue)'], ['quiet', 'Only a bot so far', 'var(--grey)'], ['closed', 'Said no or not a fit', 'var(--mute)']].forEach(([w, name, c]) => { const rows = rest.filter((r) => r.where === w); if (rows.length) hs.append(restGroup(name, c, rows)); });
     const g = document.createElement('div'); g.className = 'group';
@@ -875,7 +879,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
       wireCopy(el); g.querySelector('.ecards').append(el);
     });
     hs.append(g);
-    document.querySelectorAll('#d-groups .dcard, #r-groups .dcard, #s-groups .dcard').forEach((c) => { const x = c.querySelector('details'); if (x && wasOpen.has(c.querySelector('.ftop b').textContent)) x.open = true; });
+    document.querySelectorAll('#d-groups .dcard, #x-final .dcard, #r-groups .dcard, #s-groups .dcard').forEach((c) => { const x = c.querySelector('details'); if (x && wasOpen.has(c.querySelector('.ftop b').textContent)) x.open = true; });
     [hd, hr, hs].forEach((x) => x.querySelectorAll('textarea').forEach(fit));
   }
 
