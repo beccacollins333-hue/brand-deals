@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta name="page-v" content="2026-12-25i">
+<meta name="page-v" content="2026-12-25j">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -616,7 +616,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
         ta.oninput = () => { fit(ta); store.set('bd-draft:' + r.handle, ta.value); };
         const go = el.querySelector('.go'); if (go) go.onclick = async () => { if (/\[[^\]]+\]/.test(ta.value)) { el.querySelector('.err').textContent = 'Fill in the part in [brackets] first.'; return; } go.disabled = true; try { await sendReply(r, ta.value); } catch (x) { el.querySelector('.err').textContent = x.message || 'No connection, please try again.'; go.disabled = false; } };
         el.querySelector('.no').onclick = () => { store.set(ekey(r), '1'); teachApi({ action: 'teach', id: replyKey(r).replace(/\.reply$/, '.skip'), pick: 'skip', note: '' }).catch(() => {}); drawEasy(); toast(r.brand + ' removed, no reply', async () => { store.set(ekey(r), '0'); await teachApi({ action: 'teach', id: replyKey(r).replace(/\.reply$/, '.skip'), pick: 'undo', note: '' }); drawEasy(); }); };
-        el.querySelector('.dn').onclick = () => { store.set(ekey(r), '1'); drawEasy(); toast(r.brand + ' marked as answered', async () => { store.set(ekey(r), '0'); drawEasy(); }); };
+        el.querySelector('.dn').onclick = () => { store.set(ekey(r), '1'); teachApi({ action: 'teach', id: replyKey(r).replace(/\.reply$/, '.self'), pick: 'self', note: '' }).catch(() => {}); drawEasy(); toast(r.brand + ' marked as answered', async () => { store.set(ekey(r), '0'); drawEasy(); }); };
         g.querySelector('.ecards').append(el);
       });
       host.append(g);
@@ -658,7 +658,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   let toastT; const toast = (text, undo) => { const t = $('toast'); clearTimeout(toastT); t.innerHTML = '<span>' + esc(text) + '</span><button type="button">Undo</button>'; t.hidden = false; toastT = setTimeout(() => { t.hidden = true; }, 20000);
     t.querySelector('button').onclick = async () => { clearTimeout(toastT); try { await undo(); t.hidden = true; } catch (x) { t.firstChild.textContent = x.message || 'Too late to undo'; } }; };
   const outKey = () => deckRows.filter(out).map((r) => r.key || r.handle).join();
-  const pull = async () => { try { const was = outKey(), n = await approvals(); if (JSON.stringify(n) !== JSON.stringify(appr)) { const rs = () => easyRows.filter((r) => sentReply(r)).map(replyKey).join(), wr = rs(); appr = n; if (rs() !== wr) drawEasy(); if (outKey() !== was) drawDecks(); else apprDraw.forEach((f) => f()); } } catch (e) {} };
+  const pull = async () => { try { const was = outKey(), n = await approvals(); if (JSON.stringify(n) !== JSON.stringify(appr)) { const rs = () => easyRows.filter((r) => sentReply(r)).map(replyKey).join(), wr = rs(); appr = n; if (rs() !== wr) drawEasy(); $('deck-count').textContent = deckRows.filter((r) => !out(r)).length; $('sent-count').textContent = deckRows.filter(out).length; if (outKey() !== was) drawDecks(); else apprDraw.forEach((f) => f()); } } catch (e) {} };
   const PAGE = document.querySelector('meta[name=page-v]').content;   // bump on every page edit: open tabs then replace themselves
   const stale = async () => { try { const m = (await (await fetch('index.html?' + Date.now(), { cache: 'no-store' })).text()).match(/name="page-v" content="([^"]+)/); if (m && m[1] !== PAGE) return true; return (await (await fetch('data.json?' + Date.now(), { cache: 'no-store' })).json()).iv !== dataIv; } catch (e) { return false; } };
   const fresh = () => { history.replaceState(null, '', location.pathname + '?v=' + Date.now() + '#k=' + k + '&tab=' + (document.querySelector('.tab[aria-selected="true"],.tab.on,.tab.active')?.dataset.tab || 'decks') + (TEST ? '&test=1' : '')); try { sessionStorage.setItem('bd-open', JSON.stringify({ y: scrollY, o: [...document.querySelectorAll('.dcard details[open]')].map((x) => x.closest('.dcard').querySelector('.ftop b').textContent) })); } catch (e) {} location.reload(); };
