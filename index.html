@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta name="page-v" content="2026-12-26g">
+<meta name="page-v" content="2026-12-26h">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -763,7 +763,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
     const host = $('x-groups'); $('fix-count').textContent = fixes.reduce((n, g) => n + (g.slug && fxDone(g) && fxDeck(g) ? 0 : g.items.filter((x) => !x.wait && !fxOf(g, x)).length), 0);
     if (host.contains(document.activeElement) && document.activeElement.tagName === 'TEXTAREA') return;
     host.innerHTML = fixes.length ? '' : '<div class="allsent"><b>No fixes waiting</b><p>When you ask for a change, it shows up here once it is made.</p></div>';
-    const side = (o, now) => o ? '<div class="' + (now ? 'now' : 'was') + '"><small>' + (now ? 'Now' : 'Before') + '</small>' + (o.img ? '<img loading="lazy" src="' + esc(o.img) + '" alt="' + (now ? 'New' : 'Old') + ' picture">' : '') + (o.t || !o.img ? '<p>' + (o.h && o.t ? '<b>' + esc(o.h) + '</b>' : '') + esc(o.t || o.h || '') + '</p>' : '') + '</div>' : '';
+    const side = (o, now) => o ? '<div class="' + (now ? 'now' : 'was') + '"><small>' + (now ? 'Now' : 'Before') + '</small>' + (o.img ? '<img loading="lazy" src="' + esc(o.img) + '" alt="' + (now ? 'New' : 'Old') + ' picture">' : '') + (o.close ? '<small>Your face, up close</small><img loading="lazy" src="' + esc(o.close) + '" alt="Close-up of the face">' : '') + (o.t || !o.img ? '<p>' + (o.h && o.t ? '<b>' + esc(o.h) + '</b>' : '') + esc(o.t || o.h || '') + '</p>' : '') + '</div>' : '';
     const wrap = document.createElement('div'); wrap.className = 'ecards'; host.append(wrap);
     [...fixes].sort((a, b) => fxDone(a) - fxDone(b)).forEach((g) => {
       const el = document.createElement('article'), m = fxDeck(g), whole = !!(m && okd(m)); el.className = 'ecard dcard'; const left = g.items.filter((x) => !x.wait && !fxOf(g, x)).length, no = g.items.some((x) => fxOf(g, x)?.pick === 'no'), wait = g.items.some((x) => x.wait);
