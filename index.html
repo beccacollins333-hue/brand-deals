@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta name="page-v" content="2026-12-26c">
+<meta name="page-v" content="2026-12-26d">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -271,6 +271,12 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   .dcard summary{min-height:44px;display:flex;align-items:center}
   .mk .eact{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mk .eact>*{min-height:48px;font-size:15px}
 }
+/* decks open inside the dashboard with a Back bar (Callie, 26 Dec); brands never see this bar */
+.dv{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;background:var(--panel)}.dv[hidden]{display:none}
+.dv-bar{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:calc(6px + env(safe-area-inset-top)) 10px 6px;border-bottom:1px solid var(--line)}
+.dv-bar button{min-height:44px;padding:0 14px;border:1px solid var(--line2);border-radius:999px;color:var(--fg);font-size:15px;font-weight:600;white-space:nowrap;justify-self:start}.dv-bar button:last-child{justify-self:end}.dv-bar button[hidden]{display:block;visibility:hidden}
+.dv-bar b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg);font-size:15px;font-weight:600}
+.dv iframe{flex:1;width:100%;min-height:0;border:0;background:var(--panel)}
 @media (max-width:384px){.tabs{padding:0 10px}.tab{font-size:12px}.tab em{margin-left:3px;padding-left:5px;padding-right:5px;font-size:10px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
 </style>
@@ -699,7 +705,17 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   let edited = false; document.addEventListener('input', (e) => { if (e.target.closest('#view-decks, #view-ready') && !e.target.closest('.mk')) edited = true; });   // Reply now drafts are saved as she types
   let typedAt = 0; document.addEventListener('input', () => { typedAt = Date.now(); });
   // Callie, 25 Dec: her open tab sat on the old version because a box was still selected. Now it only waits while she is really typing (drafts are saved); unsaved deck wording gets a button instead.
-  const keepFresh = async () => { if (document.hidden || Date.now() - typedAt < 15000 || document.querySelector('#toast:not([hidden])')) return; if (!(await stale())) return; if (!edited) return fresh(); if (!$('newv')) { const b = document.createElement('button'); b.id = 'newv'; b.type = 'button'; b.textContent = 'New version, tap to refresh'; b.style.cssText = 'position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:99;padding:12px 20px;border:0;border-radius:999px;background:var(--green);color:#06120d;font:600 15px inherit;cursor:pointer'; b.onclick = fresh; document.body.append(b); } };
+  /* Open deck = over the dashboard, Back returns to the same card. The phone's own back swipe works too. Cmd/ctrl click still opens a tab. */
+  const dv = document.createElement('div'); dv.className = 'dv'; dv.hidden = true; dv.setAttribute('role', 'dialog'); dv.setAttribute('aria-label', 'Deck');
+  dv.innerHTML = '<div class="dv-bar"><button type="button">\u2039 Back</button><b></b><button type="button">Next deck \u203a</button></div>'; document.body.append(dv);
+  const [dvBack, dvNext] = dv.querySelectorAll('button'), dvLinks = () => [...document.querySelectorAll('.dcard a[href^="https://callierounds.com/"]')].filter((a) => a.offsetParent && a.textContent === 'Open deck'); let dvUrl = '', dvFrom = null, dvY = 0;
+  const dvShow = (a) => { dvUrl = a.href; dvFrom = a; dv.querySelector('iframe')?.remove(); const f = document.createElement('iframe'); f.title = 'Deck'; f.allow = 'autoplay; fullscreen'; f.src = a.href; dv.append(f); const L = dvLinks(), i = L.findIndex((x) => x.href === a.href); dv.querySelector('b').textContent = a.closest('.dcard')?.querySelector('.ftop b')?.textContent || 'Deck'; dvNext.hidden = i < 0 || i === L.length - 1; };
+  const dvClose = () => { if (dv.hidden) return; dv.hidden = true; dv.querySelector('iframe')?.remove(); document.documentElement.style.overflow = ''; const a = dvLinks().find((x) => x.href === dvUrl); if (a && a !== dvOpened) a.closest('.dcard').scrollIntoView({ block: 'center' }); else scrollTo(0, dvY); setTimeout(() => { history.scrollRestoration = 'auto'; }, 300); };
+  let dvOpened = null;
+  document.addEventListener('click', (e) => { const a = e.target.closest?.('a[href^="https://callierounds.com/"]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); dvY = scrollY; dvOpened = a; history.scrollRestoration = 'manual'; history.pushState({ dv: 1 }, ''); history.scrollRestoration = 'manual'; dvShow(a); dv.hidden = false; document.documentElement.style.overflow = 'hidden'; dvBack.focus({ preventScroll: true }); });
+  dvBack.onclick = () => history.back(); addEventListener('popstate', dvClose); addEventListener('keydown', (e) => { if (e.key === 'Escape' && !dv.hidden) history.back(); });
+  dvNext.onclick = () => { const L = dvLinks(), i = L.findIndex((x) => x.href === dvUrl); if (L[i + 1]) dvShow(L[i + 1]); };
+  const keepFresh = async () => { if (!dv.hidden) return; if (document.hidden || Date.now() - typedAt < 15000 || document.querySelector('#toast:not([hidden])')) return; if (!(await stale())) return; if (!edited) return fresh(); if (!$('newv')) { const b = document.createElement('button'); b.id = 'newv'; b.type = 'button'; b.textContent = 'New version, tap to refresh'; b.style.cssText = 'position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:99;padding:12px 20px;border:0;border-radius:999px;background:var(--green);color:#06120d;font:600 15px inherit;cursor:pointer'; b.onclick = fresh; document.body.append(b); } };
   setInterval(keepFresh, 20000); document.addEventListener('visibilitychange', keepFresh); addEventListener('focus', keepFresh);
   const box = (t, label) => '<textarea rows="1" aria-label="' + esc(label) + '">' + esc(t) + '</textarea>';
   const copyBtn = (t) => '<button type="button" class="copy">' + t + '</button>';
