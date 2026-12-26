@@ -615,7 +615,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   const deckRows = deals.filter((d) => d.deck).sort((a, b) => a.deck.n - b.deck.n);
   const dstate = (d) => (d.sent ? 'sent' : d.approved ? 'ready' : 'review');
   const mailText = (d) => 'Hi ' + d.greet + ',\n\nThis is Callie (@callie.rounds) reaching out. I was passed this contact to continue conversations about the opportunity to partner with ' + d.name + '!\n\nI put together a collaboration deck for you to review, linked here:\nhttps://callierounds.com/' + d.slug + '/\n\nLooking forward to discussing the opportunity further :)\n\nBest,\nCallie';
-  const nudgeText = (d) => 'Hi ' + d.greet + ',\n\nI wanted to check in and see if you had a chance to look at the collaboration deck I put together for ' + d.name + ':\nhttps://callierounds.com/' + d.slug + '/\n\nI\'d really love to hear your thoughts :)\n\nBest,\nCallie';
+  const nudgeText = (d) => 'Hi ' + (/team$/i.test(d.greet) ? d.greet : d.name + ' team') + ',\n\nI just wanted to check in and see if your team has had a chance to look at the collaboration deck I put together, linked here:\nhttps://callierounds.com/' + d.slug + '/\n\nI\'d really love to hear your thoughts ☺️';
   const DM = "Amazing! I've just passed on a proposal to that email. Please let me know if it was well received ☺️";
   const box = (t, label) => '<textarea rows="1" aria-label="' + esc(label) + '">' + esc(t) + '</textarea>';
   const copyBtn = (t) => '<button type="button" class="copy">' + t + '</button>';
@@ -640,7 +640,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
         const el = document.createElement('article'); el.className = 'ecard dcard'; const [tc, tag] = TAG[dstate(d)]; el.style.setProperty('--c', tc);
         const steps = step(1, 'You answer by email', 'To ' + d.to + ' · Subject: ' + d.name + ' x Callie Rounds', mailText(d), copyBtn('Copy email') + (d.draft ? '<a target="_blank" rel="noopener" href="https://mail.google.com/mail/#drafts">Open Gmail draft</a>' : '')) +
           step(2, 'Then tell them on Instagram', 'Same chat, right after the email goes out', DM, copyBtn('Copy message') + '<a target="_blank" rel="noopener" href="https://ig.me/m/' + h + '">Open chat</a>') +
-          step(3, 'No answer after 10 days', 'Same email thread' + (/^\d{4}-/.test(d.sent) ? ', on ' + dlong(addDays(d.sent, 10)) : ''), nudgeText(d), copyBtn('Copy follow-up'));
+          step(3, 'No answer after 10 days', 'Send it on Instagram, same chat' + (/^\d{4}-/.test(d.sent) ? ', on ' + dlong(addDays(d.sent, 10)) : ''), nudgeText(d), copyBtn('Copy message') + '<a target="_blank" rel="noopener" href="https://ig.me/m/' + h + '">Open chat</a>');
         el.innerHTML = '<div class="ftop"><b>' + esc(d.name) + '</b><a target="_blank" rel="noopener" href="https://www.instagram.com/' + h + '/">' + esc(r.handle) + '</a><span class="st">' + tag + '</span></div>' +
           '<div class="from">Instagram DM, ' + esc(d.when) + (d.exact ? '' : ' · summary, exact words not saved') + '</div>' + d.talk.map(([w, t]) => '<div class="ask' + (w === 'me' ? ' me' : '') + '">' + esc(t) + '</div>').join('') +
           (d.note ? '<div class="need">' + esc(d.note) + '</div>' : '') +
