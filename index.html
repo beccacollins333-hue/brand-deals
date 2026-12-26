@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta name="page-v" content="2026-12-25j">
+<meta name="page-v" content="2026-12-25k">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -628,7 +628,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   const deckRows = deals.concat(data.extra || []).filter((d) => d.deck).sort((a, b) => a.deck.n - b.deck.n);
   const dstate = (d) => (d.sent ? 'sent' : d.approved ? 'ready' : 'review');
   const mailText = (d) => d.mail || 'Hi ' + d.greet + ',\n\nThis is Callie (@callie.rounds) reaching out. I was passed this contact to continue conversations about the opportunity to partner with ' + d.name + '!\n\nI put together a collaboration deck for you to review, linked here:\nhttps://callierounds.com/' + d.slug + '/\n\nLooking forward to discussing the opportunity further :)\n\nBest,\nCallie';
-  const nudgeText = (d) => 'Hi ' + (/team$/i.test(d.greet) ? d.greet : d.name + ' team') + ',\n\nI just wanted to check in and see if your team has had a chance to look at the collaboration deck I put together, linked here:\nhttps://callierounds.com/' + d.slug + '/\n\nI\'d really love to hear your thoughts ☺️';
+  const nudgeText = (d) => 'Hi ' + (/team$/i.test(d.greet) ? d.greet : d.name + ' team') + ',\n\nI just wanted to check in and see if your team has had a chance to look at the collaboration deck I put together, so far.\n\nI\'d really love to hear your thoughts ☺️';
   const DM = "Amazing! I've just passed on a proposal to that email. Please let me know if it was well received ☺️";
   /* Approve all (Callie, 25 Dec): her click lets Becca send exactly these words for this brand. */
   const API = 'https://cr-creator-deals.netlify.app/api/brand-approvals', TEST = new URLSearchParams(location.hash.slice(1)).has('test');
@@ -637,14 +637,14 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   let appr = null; const apprDraw = [];
   const SAY = {
     approved: () => 'Approved. Sending in a few seconds.', emailing: () => 'Sending the email now.', emailed: () => 'Email sent. Instagram message is next.', messaging: () => 'Email sent. Sending the Instagram message now.',
-    waiting: (a) => 'Email and Instagram message sent. If they don\'t answer, the check-in goes out on Instagram on ' + dlong(addDays(a.sent, 10)) + '.',
+    waiting: (a) => 'Email and Instagram message sent.',
     checking: () => 'Checking if they answered.', replied: (a) => (a.note || 'They answered') + ', so no check-in was sent.', done: () => 'Everything sent.', stuck: (a) => 'Paused: ' + a.note + '. Becca is on it.' };
   function wireApprove(el, r) {
-    const host = el.querySelector('.appr'), tas = [...el.querySelectorAll('.step textarea')], [mail, dm, nudge] = r.deck.to ? tas : r.deck.once ? [{ value: 'Instagram only' }, tas[0], { value: 'No check-in' }] : [{ value: 'Instagram only' }, ...tas];
+    const host = el.querySelector('.appr'), tas = [...el.querySelectorAll('.step textarea')], [mail, dm, nudge] = [...(r.deck.to ? tas : [{ value: 'Instagram only' }, tas[0]]), { value: 'No check-in' }];
     const draw = (err) => {
       const a = appr && appr[r.key], sent = r.deck.sent;
       if (a) { [mail, dm, nudge].forEach((t, i) => { const v = [a.email, a.dm, a.nudge][i]; if (v && t.value !== v) { t.value = v; if (t.tagName) fit(t); } t.readOnly = true; }); } else [mail, dm, nudge].forEach((t) => { t.readOnly = false; });
-      host.innerHTML = (a ? '<b>' + esc((SAY[a.status] || SAY.approved)(a).replace(r.deck.to ? /^$/ : /Email sent\. |Email and /, '').replace(/^Instagram m/, 'Instagram m')) + '</b>' + (a.status === 'approved' ? '<br><button type="button" class="undo">Undo</button>' : '') : sent ? '' : appr ? '<button type="button" class="go">Approve all</button><p>' + (r.deck.to ? 'I send the email and the Instagram message right away' : 'I send the Instagram message right away') + (r.deck.once ? '.' : ', and the check-in after 10 days if they don\'t answer.') + '</p>' : '') + (err ? '<p class="err" role="alert">' + esc(err) + '</p>' : '');
+      host.innerHTML = (a ? '<b>' + esc((SAY[a.status] || SAY.approved)(a).replace(r.deck.to ? /^$/ : /Email sent\. |Email and /, '').replace(/^Instagram m/, 'Instagram m')) + '</b>' + (a.status === 'approved' ? '<br><button type="button" class="undo">Undo</button>' : '') : sent ? '' : appr ? '<button type="button" class="go">Approve all</button><p>' + (r.deck.to ? 'I send the email and the Instagram message right away' : 'I send the Instagram message right away') + '.</p>' : '') + (err ? '<p class="err" role="alert">' + esc(err) + '</p>' : '');
       host.hidden = !host.innerHTML;
       const act = (sel, body) => { const b = host.querySelector(sel); if (b) b.onclick = async () => { b.disabled = true; if (sel === '.go' && await stale()) { draw('Some words changed since you opened this, so I am refreshing it. Please read it and click again.'); setTimeout(fresh, 3500); return; } try { appr = await approvals(body()); drawDecks(); if (sel === '.go') toast(r.deck.name + ' approved, sending now', async () => { appr = await approvals({ action: 'undo', id: r.key }); drawDecks(); }); } catch (x) { draw(x.message || 'No connection, please try again.'); } }; };
       act('.go', () => ({ action: 'approve', id: r.key, email: mail.value, dm: dm.value, nudge: nudge.value })); act('.undo', () => ({ action: 'undo', id: r.key }));
@@ -688,7 +688,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
         const el = document.createElement('article'); el.className = 'ecard dcard'; const [tc, tag] = TAG[out(r) ? 'sent' : dstate(d)]; el.style.setProperty('--c', tc);
         const steps = (!d.to ? step(1, 'Send the deck on Instagram', d.once ? 'Same chat, just this one message' : 'Same chat, they never gave an email', d.dm || DM, copyBtn('Copy message') + '<a target="_blank" rel="noopener" href="https://ig.me/m/' + h + '">Open chat</a>') : step(1, 'You answer by email', 'To ' + d.to + ' · Subject: ' + d.name + ' x Callie Rounds', mailText(d), copyBtn('Copy email') + (d.draft ? '<a target="_blank" rel="noopener" href="https://mail.google.com/mail/#drafts">Open Gmail draft</a>' : '')) +
           step(2, 'Then tell them on Instagram', 'Same chat, right after the email goes out', d.dm || DM, copyBtn('Copy message') + '<a target="_blank" rel="noopener" href="https://ig.me/m/' + h + '">Open chat</a>')) +
-          (d.once ? '' : step(d.to ? 3 : 2, 'No answer after 10 days', 'Send it on Instagram, same chat' + (/^\d{4}-/.test(d.sent) ? ', on ' + dlong(addDays(d.sent, 10)) : ''), nudgeText(d), copyBtn('Copy message') + '<a target="_blank" rel="noopener" href="https://ig.me/m/' + h + '">Open chat</a>'));
+          '';   // no follow-ups for now (Callie, 25 Dec)
         el.innerHTML = '<div class="ftop"><b>' + esc(d.name) + '</b><a target="_blank" rel="noopener" href="https://www.instagram.com/' + h + '/">' + esc(r.handle) + '</a><span class="st">' + tag + '</span></div>' +
           '<div class="from">' + esc(d.first || 'Instagram DM, ' + d.when) + (d.exact ? '' : ' · summary, exact words not saved') + '</div>' + d.talk.map(([w, t]) => w === 'at' ? '<div class="from">' + esc(t) + '</div>' : '<div class="ask' + (w === 'me' ? ' me' : '') + '">' + esc(t) + '</div>').join('') +
           (d.note ? '<div class="need">' + esc(d.note) + '</div>' : '') +
