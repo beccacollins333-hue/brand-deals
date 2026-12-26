@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta name="page-v" content="2026-12-25p">
+<meta name="page-v" content="2026-12-25r">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -612,9 +612,9 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
         const e = r.easy, h = encodeURIComponent((e.chat || r.handle).replace(/^@/, ''));
         const el = document.createElement('article'); el.className = 'ecard' + (e.big ? ' big' : '') + (isDone(r) ? ' done' : '');
         el.innerHTML = '<div class="ftop"><b>' + esc(r.brand) + '</b><a target="_blank" rel="noopener" href="https://www.instagram.com/' + encodeURIComponent(r.handle.replace(/^@/, '')) + '/">' + esc(r.handle) + '</a>' + (e.big ? '<span class="bigtag">Biggest</span>' : '') + (e.when ? '<span class="due">' + esc(e.when) + '</span>' : '') + '</div>' +
-          (e.talk || [['them', e.ask]]).map(([w, t]) => w === 'at' ? '<div class="when">' + esc(t) + '</div>' : '<div class="ask' + (w === 'me' ? ' me' : '') + '">' + esc(t) + '</div>').join('') + '<textarea rows="1" aria-label="Your reply to ' + esc(r.brand) + '" placeholder="Your reply">' + esc(store.get('bd-draft:' + r.handle) ?? e.reply) + '</textarea>' +
+          (e.talk || [['them', e.ask]]).map(([w, t]) => w === 'at' ? '<div class="when">' + esc(t) + '</div>' : '<div class="ask' + (w === 'me' ? ' me' : '') + '">' + esc(t) + '</div>').join('') + (e.chat ? '<div class="when" style="color:var(--green);font-weight:600">New message to @' + esc(e.chat) + '</div>' : '') + '<textarea rows="1" aria-label="Your reply to ' + esc(r.brand) + '" placeholder="Your reply">' + esc(store.get('bd-draft:' + r.handle) ?? e.reply) + '</textarea>' +
           (e.need ? '<div class="need">' + esc(e.need) + '</div>' : '') +
-          '<div class="eact"><button type="button" class="copy go">Send</button><a target="_blank" rel="noopener" href="https://ig.me/m/' + h + '">Open chat</a><button type="button" class="dn">' + 'I replied myself</button><button type="button" class="no">Do not respond</button></div><p class="err" role="alert"></p>';
+          '<div class="eact"><button type="button" class="copy go">' + (e.chat ? 'Send to @' + esc(e.chat) : 'Send') + '</button><a target="_blank" rel="noopener" href="https://ig.me/m/' + h + '">' + (e.chat ? 'Open @' + esc(e.chat) : 'Open chat') + '</a><button type="button" class="dn">' + 'I replied myself</button><button type="button" class="no">Do not respond</button></div><p class="err" role="alert"></p>';
         const ta = el.querySelector('textarea');
         ta.oninput = () => { fit(ta); store.set('bd-draft:' + r.handle, ta.value); };
         const go = el.querySelector('.go'); if (go) go.onclick = async () => { if (/\[[^\]]+\]/.test(ta.value)) { el.querySelector('.err').textContent = 'Fill in the part in [brackets] first.'; return; } go.disabled = true; try { await sendReply(r, ta.value); } catch (x) { el.querySelector('.err').textContent = x.message || 'No connection, please try again.'; go.disabled = false; } };
@@ -724,7 +724,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
     const host = $('f-cards'), rows = formRows.filter((r) => !formSent(r)); host.textContent = ''; $('forms-count').textContent = rows.length;
     if (!rows.length) { host.innerHTML = '<div class="allsent"><b>All done</b><p>New forms show up here, already filled in.</p></div>'; return; }
     rows.forEach((r) => {
-      const dk = 'bd-form2:' + formKey(r) + (r.rev || ''); let v; try { v = JSON.parse(store.get(dk)); } catch (e) {} if (!Array.isArray(v) || v.length !== r.qs.length) v = r.qs.map((q) => q.v); r.qs.forEach((q, i) => { if (q.was && v[i] === q.was) v[i] = q.v; });
+      const dk = 'bd-form2:' + formKey(r) + (r.rev || ''); let v; try { v = JSON.parse(store.get(dk)); } catch (e) {} if (!Array.isArray(v) || v.length > r.qs.length) v = r.qs.map((q) => q.v); while (v.length < r.qs.length) v.push(r.qs[v.length].v); r.qs.forEach((q, i) => { if (q.was && v[i] === q.was) v[i] = q.v; });
       const save = () => store.set(dk, JSON.stringify(v)), h = encodeURIComponent(r.handle.replace(/^@/, ''));
       const el = document.createElement('article'); el.className = 'ecard fcard';
       el.innerHTML = '<div class="ftop"><b>' + esc(r.brand) + '</b><a target="_blank" rel="noopener" href="https://www.instagram.com/' + h + '/">' + esc(r.handle) + '</a></div>' + ((r.talk || []).length ? r.talk.map(([w, t]) => w === 'at' ? '<div class="when">' + esc(t) + '</div>' : '<div class="ask' + (w === 'me' ? ' me' : '') + '">' + esc(t) + '</div>').join('') : '<div class="from">' + esc(r.said) + '</div>') + '<div class="qs"></div><p class="err" role="alert"></p><div class="eact"><button type="button" class="copy go">Approve form</button><a target="_blank" rel="noopener" href="' + esc(r.url) + '">Open form</a><button type="button" class="no">Do not fill</button></div>';
@@ -733,7 +733,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
         const f = document.createElement('div'); f.className = 'q'; const lab = document.createElement('div'); lab.className = 'ql'; f.append(lab);
         const mark = () => { lab.innerHTML = esc(q.q) + ((q.t === 'many' || q.t === 'pics') ? ' <i>pick as many as you want</i>' : '') + (empty(i) ? ' <em>needs you</em>' : ''); }; marks.push(mark); mark();
         if (q.t === 'text') { const ta = document.createElement('textarea'); ta.rows = 1; ta.value = v[i]; ta.setAttribute('aria-label', q.q); ta.placeholder = q.req ? 'Your answer' : 'Left blank'; ta.oninput = () => { v[i] = ta.value; fit(ta); save(); mark(); }; f.append(ta); }
-        else if (q.t === 'pics') { if (!Array.isArray(v[i])) v[i] = v[i] && v[i].trim() ? [v[i].trim()] : []; const d = document.createElement('details'); d.className = 'pics'; const sm = document.createElement('summary'), g = document.createElement('div'); g.className = 'pgrid'; const say = () => { sm.textContent = v[i].length ? v[i].join(', ') : 'Choose products'; }; say();
+        else if (q.t === 'pics') { if (!Array.isArray(v[i])) v[i] = v[i] && v[i].trim() ? [v[i].trim()] : []; v[i] = [...new Set(v[i].map((x) => (q.o.find((o) => o.n === x) || q.o.find((o) => o.n.split(' ')[0] === x.split(' ')[0]) || {}).n).filter(Boolean))]; const d = document.createElement('details'); d.className = 'pics'; const sm = document.createElement('summary'), g = document.createElement('div'); g.className = 'pgrid'; const say = () => { sm.textContent = v[i].length ? v[i].join(', ') : 'Choose products'; }; say();
           q.o.forEach((o) => { const c = document.createElement('button'); c.type = 'button'; c.className = 'pic'; c.innerHTML = '<img loading="lazy" alt="" src="' + esc(o.img) + '"><b>' + esc(o.n) + '</b><span>' + esc(o.d) + '</span>'; c.setAttribute('aria-pressed', v[i].includes(o.n)); c.onclick = () => { v[i] = v[i].includes(o.n) ? v[i].filter((x) => x !== o.n) : [...v[i], o.n]; c.setAttribute('aria-pressed', v[i].includes(o.n)); say(); save(); mark(); }; g.append(c); }); d.append(sm, g); f.append(d); }
         else { const box = document.createElement('div'); box.className = 'chips'; q.o.forEach((o) => { const c = document.createElement('button'); c.type = 'button'; c.textContent = o; const on = () => c.setAttribute('aria-pressed', v[i].includes(o)); on(); c.onclick = () => { v[i] = q.t === 'one' ? [o] : v[i].includes(o) ? v[i].filter((x) => x !== o) : [...v[i], o]; box.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', v[i].includes(x.textContent))); save(); mark(); }; box.append(c); }); f.append(box); }
         el.querySelector('.qs').append(f);
