@@ -207,7 +207,8 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
 .appr{border-top:1px solid var(--line2);margin-top:14px;padding-top:14px}
 .appr button{width:100%;min-height:48px;border:0;border-radius:999px;background:var(--green);color:#06120D;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
 .appr button:disabled{opacity:.55}.appr button.undo{width:auto;min-height:44px;padding:0 20px;margin-top:10px;background:none;border:1px solid var(--line2);color:var(--text);font-size:13px}
-.toast{position:fixed;left:16px;right:16px;bottom:22px;width:max-content;margin:0 auto;z-index:50;display:flex;align-items:center;gap:14px;max-width:calc(100vw - 32px);padding:8px 8px 8px 20px;border-radius:999px;background:var(--fg);color:#0B100E;font-size:14px;font-weight:600}.toast[hidden]{display:none}.toast button{min-height:44px;padding:0 20px;border:0;border-radius:999px;background:#0B100E;color:#fff;font:inherit;cursor:pointer}.allsent{padding:70px 20px;text-align:center}.allsent b{font-size:26px;font-weight:500}.allsent p{margin:8px 0 0;color:var(--dim)}
+.toast{position:fixed;left:16px;right:16px;bottom:22px;width:max-content;margin:0 auto;z-index:50;display:flex;align-items:center;gap:14px;max-width:calc(100vw - 32px);padding:8px 8px 8px 20px;border-radius:999px;background:var(--fg);color:#0B100E;font-size:14px;font-weight:600}.toast[hidden]{display:none}.toast button{min-height:44px;padding:0 20px;border:0;border-radius:999px;background:#0B100E;color:#fff;font:inherit;cursor:pointer}.picks{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 10px}.picks button{min-height:44px;padding:0 16px;border:1px solid var(--line2);border-radius:999px;background:none;color:var(--fg);font:inherit;font-size:13.5px;cursor:pointer}.picks button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#06120D;font-weight:700}.tintro{margin:0 0 20px;color:var(--dim);font-size:15px;max-width:60ch}#view-teach .err{margin:6px 0 0;color:var(--coral);font-size:13px}#view-teach .err:empty{display:none}
+.allsent{padding:70px 20px;text-align:center}.allsent b{font-size:26px;font-weight:500}.allsent p{margin:8px 0 0;color:var(--dim)}
 .appr p{margin:8px 0 0;font-size:12.5px}.appr .err{color:var(--coral)}
 .dcard .ask{white-space:pre-line}
 .dcard .ask.me{margin-left:auto;border-radius:14px 4px 14px 14px;background:rgba(25,194,142,.13)}
@@ -285,10 +286,12 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
       <button class="tab" role="tab" data-tab="easy" aria-selected="true">Reply now<em class="num" id="easy-count">0</em></button>
       <button class="tab" role="tab" data-tab="perf" aria-selected="false">Performance</button>
       <button class="tab" role="tab" data-tab="replies" aria-selected="false">Replies<em class="num" id="reply-count">0</em></button>
+      <button class="tab" role="tab" data-tab="teach" aria-selected="false">Teach Becca<em class="num" id="teach-count">0</em></button>
     </nav>
     <div class="filters" id="filters"></div>
 
     <section class="view" id="view-decks"><div id="d-groups"></div></section>
+    <section class="view" id="view-teach"><p class="tintro">What should I do next with each kind of reply? Tap the right one. Add a note if it depends.</p><div class="ecards" id="t-cards"></div></section>
     <section class="view" id="view-sent"><div id="s-groups"></div></section>
     <div class="toast" id="toast" role="status" hidden></div>
 
@@ -383,7 +386,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   const countBy = (rows, f) => { const m = new Map(); rows.forEach((r) => { const key = f(r); m.set(key, (m.get(key) || 0) + 1); }); return [...m.entries()].sort((a, b) => b[1] - a[1]); };
   const chev = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
   function drawFilters() {
-    const bare = state.tab === 'easy' || state.tab === 'decks' || state.tab === 'sent';
+    const bare = state.tab === 'easy' || state.tab === 'decks' || state.tab === 'sent' || state.tab === 'teach';
     $('filters').style.display = bare ? 'none' : '';
     if (bare) return;
     const defs = state.tab === 'perf'
@@ -405,8 +408,8 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   document.querySelectorAll('.tab').forEach((t) => { t.onclick = () => {
     state.tab = t.dataset.tab;
     document.querySelectorAll('.tab').forEach((x) => x.setAttribute('aria-selected', x === t));
-    $('view-decks').classList.toggle('on', state.tab === 'decks'); $('view-sent').classList.toggle('on', state.tab === 'sent'); $('view-easy').classList.toggle('on', state.tab === 'easy'); $('view-perf').classList.toggle('on', state.tab === 'perf'); $('view-replies').classList.toggle('on', state.tab === 'replies');
-    drawFilters(); if (state.tab === 'perf') drawPerf(false); else if (state.tab === 'replies') drawReplies(); else if (state.tab === 'decks' || state.tab === 'sent') drawDecks(); else drawEasy();
+    $('view-decks').classList.toggle('on', state.tab === 'decks'); $('view-sent').classList.toggle('on', state.tab === 'sent'); $('view-teach').classList.toggle('on', state.tab === 'teach'); $('view-easy').classList.toggle('on', state.tab === 'easy'); $('view-perf').classList.toggle('on', state.tab === 'perf'); $('view-replies').classList.toggle('on', state.tab === 'replies');
+    drawFilters(); if (state.tab === 'perf') drawPerf(false); else if (state.tab === 'replies') drawReplies(); else if (state.tab === 'decks' || state.tab === 'sent') drawDecks(); else if (state.tab === 'teach') drawTeach(); else drawEasy();
   }; });
 
   /* ---------- performance ---------- */
@@ -705,6 +708,24 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
     [hd, hs].forEach((x) => x.querySelectorAll('textarea').forEach(fit));
   }
   $('deck-count').textContent = deckRows.filter((r) => dstate(r.deck) !== 'sent').length;
+
+  /* ---------- teach (Callie, 25 Dec): her follow-up for each kind of reply. Read by tools/brand-dashboard/teach.py ---------- */
+  const PICKS = [['deck', 'Create a deck'], ['you', 'I answer'], ['draft', 'Becca drafts, I approve'], ['form', 'Becca fills in the form, I check it'], ['thank', 'Thank them, no further'], ['leave', 'Leave it']];
+  const teachRows = data.teach || []; let taught = {};
+  const teachApi = async (body) => { const r = await fetch(API + '?teach=1', { method: body ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + token, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body && JSON.stringify(body) }); const j = await r.json(); if (!r.ok) throw new Error(j.error); return j; };
+  const teachLeft = () => { $('teach-count').textContent = teachRows.filter((t) => !t.told && !taught[t.id]).length; };
+  function drawTeach() {
+    const host = $('t-cards'); host.textContent = '';
+    teachRows.forEach((t) => {
+      const el = document.createElement('article'); el.className = 'ecard dcard';
+      el.innerHTML = '<div class="ftop"><b>' + esc(t.title) + '</b><span class="st"></span></div>' + t.examples.map((x) => '<div class="ask">' + esc(x) + '</div>').join('') + '<div class="picks">' + PICKS.map(([id, n]) => '<button type="button" data-p="' + id + '">' + n + '</button>').join('') + '</div><textarea rows="1" aria-label="Note for: ' + esc(t.title) + '" placeholder="Anything else? For example what to say">' + esc(taught[t.id]?.note || '') + '</textarea><p class="err" role="alert"></p>';
+      const ta = el.querySelector('textarea'), show = () => { const s = taught[t.id], p = s?.pick || t.guess; el.style.setProperty('--c', s || t.told ? 'var(--green)' : 'var(--yellow)'); el.querySelector('.st').textContent = s ? 'Saved' : t.told ? 'You told me' : 'My guess'; el.querySelectorAll('.picks button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.p === p)); teachLeft(); };
+      const save = async (pick) => { el.querySelector('.st').textContent = 'Saving'; try { taught = await teachApi({ action: 'teach', id: t.id, pick, note: ta.value }); el.querySelector('.err').textContent = ''; } catch (x) { el.querySelector('.err').textContent = 'Not saved, please try again.'; } show(); };
+      el.querySelectorAll('.picks button').forEach((b) => { b.onclick = () => save(b.dataset.p); });
+      ta.oninput = () => fit(ta); ta.onchange = () => save(taught[t.id]?.pick || t.guess); show(); host.append(el); fit(ta);
+    });
+  }
+  teachLeft(); teachApi().then((j) => { taught = j; teachLeft(); if (state.tab === 'teach') drawTeach(); }).catch(() => {});
 
   /* ---------- tooltip ---------- */
   const tip = $('tip');
