@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta name="page-v" content="2026-12-25h">
+<meta name="page-v" content="2026-12-25i">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -288,7 +288,6 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
       <button class="tab" role="tab" data-tab="easy" aria-selected="true">Reply now<em class="num" id="easy-count">0</em></button>
       <button class="tab" role="tab" data-tab="perf" aria-selected="false">Performance</button>
       <button class="tab" role="tab" data-tab="replies" aria-selected="false">Replies<em class="num" id="reply-count">0</em></button>
-      <button class="tab" role="tab" data-tab="teach" aria-selected="false">Teach Becca<em class="num" id="teach-count">0</em></button>
     </nav>
     <div class="filters" id="filters"></div>
 
@@ -720,7 +719,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   const PICKS = [['deck', 'Create a deck'], ['you', 'I answer'], ['draft', 'Becca drafts, I approve'], ['form', 'Becca fills in the form, I check it'], ['thank', 'Thank them, no further'], ['leave', 'Leave it']];
   const teachRows = data.teach || []; let taught = {};
   const teachApi = async (body) => { const r = await fetch(API + '?teach=1', { method: body ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + token, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body && JSON.stringify(body) }); const j = await r.json(); if (!r.ok) throw new Error(j.error); return j; };
-  const teachLeft = () => { $('teach-count').textContent = teachRows.filter((t) => !t.told && !taught[t.id]).length; };
+  const teachLeft = () => { const c = $('teach-count'); if (c) c.textContent = teachRows.filter((t) => !t.told && !taught[t.id]).length; };
   function drawTeach() {
     const host = $('t-cards'); host.textContent = '';
     teachRows.forEach((t) => {
