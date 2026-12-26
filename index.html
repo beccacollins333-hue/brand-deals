@@ -328,9 +328,10 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   let k = new URLSearchParams(location.hash.slice(1)).get('k');
   if (k) store.set('bd-k', k); else k = store.get('bd-k');
   if (!k) { app.classList.add('locked'); return; }
-  let data;
+  let data, dataIv;
   try {
     const enc = await (await fetch('data.json?' + Date.now(), { cache: 'no-store' })).json();
+    dataIv = enc.iv;
     const key = await crypto.subtle.importKey('raw', b64(k), 'AES-GCM', false, ['decrypt']);
     const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(enc.iv) }, key, b64(enc.ct));
     data = JSON.parse(new TextDecoder().decode(pt));
@@ -637,12 +638,18 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
       if (a) { [mail, dm, nudge].forEach((t, i) => { const v = [a.email, a.dm, a.nudge][i]; if (v && t.value !== v) { t.value = v; fit(t); } t.readOnly = true; }); } else [mail, dm, nudge].forEach((t) => { t.readOnly = false; });
       host.innerHTML = (a ? '<b>' + esc((SAY[a.status] || SAY.approved)(a)) + '</b>' + (a.status === 'approved' ? '<br><button type="button" class="undo">Undo</button>' : '') : sent ? '' : appr ? '<button type="button" class="go">Approve all</button><p>I send the email and the Instagram message right away, and the check-in after 10 days if they don\'t answer.</p>' : '') + (err ? '<p class="err" role="alert">' + esc(err) + '</p>' : '');
       host.hidden = !host.innerHTML;
-      const act = (sel, body) => { const b = host.querySelector(sel); if (b) b.onclick = async () => { b.disabled = true; try { appr = await approvals(body()); apprDraw.forEach((f) => f()); } catch (x) { draw(x.message || 'No connection, please try again.'); } }; };
+      const act = (sel, body) => { const b = host.querySelector(sel); if (b) b.onclick = async () => { b.disabled = true; if (sel === '.go' && await stale()) { draw('Some words changed since you opened this, so I am refreshing it. Please read it and click again.'); setTimeout(fresh, 3500); return; } try { appr = await approvals(body()); apprDraw.forEach((f) => f()); } catch (x) { draw(x.message || 'No connection, please try again.'); } }; };
       act('.go', () => ({ action: 'approve', id: r.key, email: mail.value, dm: dm.value, nudge: nudge.value })); act('.undo', () => ({ action: 'undo', id: r.key }));
     };
     apprDraw.push(draw); draw();
   }
-  const pull = async () => { try { const n = await approvals(); if (JSON.stringify(n) !== JSON.stringify(appr)) { appr = n; apprDraw.forEach((f) => f()); } } catch (e) {} };
+  // A brand moves to Sent by itself the moment its email starts going out; its Undo seconds stay in place first.
+  const out = (r) => { const a = appr && appr[r.handle.replace(/^@/, '').toLowerCase()]; return !!(r.deck.sent || (a && a.status !== 'approved')); };
+  const outKey = () => deckRows.filter(out).map((r) => r.handle).join();
+  const pull = async () => { try { const was = outKey(), n = await approvals(); if (JSON.stringify(n) !== JSON.stringify(appr)) { appr = n; if (outKey() !== was) drawDecks(); else apprDraw.forEach((f) => f()); } } catch (e) {} };
+  const stale = async () => { try { return (await (await fetch('data.json?' + Date.now(), { cache: 'no-store' })).json()).iv !== dataIv; } catch (e) { return false; } };
+  const fresh = () => { history.replaceState(null, '', location.pathname + '#k=' + k + '&tab=' + (document.querySelector('.tab[aria-selected="true"],.tab.on,.tab.active')?.dataset.tab || 'decks') + (TEST ? '&test=1' : '')); location.reload(); };
+  setInterval(async () => { if (document.hidden || /TEXTAREA|INPUT/.test(document.activeElement?.tagName) || document.querySelector('details[open]')) return; if (await stale()) fresh(); }, 60000);
   const box = (t, label) => '<textarea rows="1" aria-label="' + esc(label) + '">' + esc(t) + '</textarea>';
   const copyBtn = (t) => '<button type="button" class="copy">' + t + '</button>';
   const step = (n, title, sub, text, acts) => '<div class="step"><h3><i>' + n + '</i>' + esc(title) + '</h3>' + (sub ? '<p>' + esc(sub) + '</p>' : '') + box(text, title) + '<div class="eact">' + acts + '</div></div>';
@@ -655,15 +662,15 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
     el.querySelectorAll('details').forEach((x) => x.addEventListener('toggle', () => x.querySelectorAll('textarea').forEach(fit)));
   }
   function drawDecks() {
-    const host = $('d-groups'); host.textContent = '';
+    const host = $('d-groups'); host.textContent = ''; apprDraw.length = 0; $('deck-count').textContent = deckRows.filter((r) => !out(r)).length;
     const TAG = { ready: ['var(--green)', 'Deck approved'], review: ['var(--yellow)', 'Deck to review'], sent: ['var(--blue)', 'Sent'] };
     [['yes', 'They said yes', 'var(--green)'], ['open', 'They asked you to email', 'var(--blue)'], ['std', 'Standard reply, no real interest shown yet', 'var(--grey)'], ['sent', 'Sent', 'var(--blue)']].forEach(([id, name, c]) => {
-      const rows = deckRows.filter((r) => (id === 'sent' ? r.deck.sent : !r.deck.sent && r.deck.interest === id)); if (!rows.length) return;
+      const rows = deckRows.filter((r) => (id === 'sent' ? out(r) : !out(r) && r.deck.interest === id)); if (!rows.length) return;
       const g = document.createElement('div'); g.className = 'group';
       g.innerHTML = '<div class="group-head" style="--c:' + c + '"><i></i><h2>' + name + '</h2><span>' + rows.length + '</span></div><div class="ecards"></div>';
       rows.forEach((r) => {
         const d = r.deck, h = encodeURIComponent(r.handle.replace(/^@/, ''));
-        const el = document.createElement('article'); el.className = 'ecard dcard'; const [tc, tag] = TAG[dstate(d)]; el.style.setProperty('--c', tc);
+        const el = document.createElement('article'); el.className = 'ecard dcard'; const [tc, tag] = TAG[out(r) ? 'sent' : dstate(d)]; el.style.setProperty('--c', tc);
         const steps = step(1, 'You answer by email', 'To ' + d.to + ' · Subject: ' + d.name + ' x Callie Rounds', mailText(d), copyBtn('Copy email') + (d.draft ? '<a target="_blank" rel="noopener" href="https://mail.google.com/mail/#drafts">Open Gmail draft</a>' : '')) +
           step(2, 'Then tell them on Instagram', 'Same chat, right after the email goes out', d.dm || DM, copyBtn('Copy message') + '<a target="_blank" rel="noopener" href="https://ig.me/m/' + h + '">Open chat</a>') +
           step(3, 'No answer after 10 days', 'Send it on Instagram, same chat' + (/^\d{4}-/.test(d.sent) ? ', on ' + dlong(addDays(d.sent, 10)) : ''), nudgeText(d), copyBtn('Copy message') + '<a target="_blank" rel="noopener" href="https://ig.me/m/' + h + '">Open chat</a>');
@@ -671,7 +678,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
           '<div class="from">Instagram DM, ' + esc(d.when) + (d.exact ? '' : ' · summary, exact words not saved') + '</div>' + d.talk.map(([w, t]) => '<div class="ask' + (w === 'me' ? ' me' : '') + '">' + esc(t) + '</div>').join('') +
           (d.note ? '<div class="need">' + esc(d.note) + '</div>' : '') +
           '<div class="eact"><a target="_blank" rel="noopener" href="https://callierounds.com/' + d.slug + '/">Open deck</a><a target="_blank" rel="noopener" href="https://www.instagram.com/' + h + '/">Instagram</a><a target="_blank" rel="noopener" href="https://ig.me/m/' + h + '">Open chat</a></div>' +
-          '<details><summary>' + (d.sent ? 'What was sent' : 'What I plan to send') + '</summary>' + steps + '<div class="appr" hidden></div></details>';
+          '<details><summary>' + (out(r) ? 'What was sent' : 'What I plan to send') + '</summary>' + steps + '<div class="appr" hidden></div></details>';
         r.key = r.handle.replace(/^@/, '').toLowerCase();
         wireCopy(el); wireApprove(el, r); g.querySelector('.ecards').append(el);
       });
