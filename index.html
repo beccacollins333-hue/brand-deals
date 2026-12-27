@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta name="page-v" content="2026-12-26x">
+<meta name="page-v" content="2026-12-26y">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -702,8 +702,9 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   const token = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode((TEST ? 'approve-test:' : 'approve:') + k)))].map((x) => x.toString(16).padStart(2, '0')).join('');
   const approvals = async (body) => { const r = await fetch(API, { method: body ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + token, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body && JSON.stringify(body) }); const j = await r.json(); if (!r.ok) throw new Error(j.error); return j; };
   let appr = null; const apprDraw = [];
+  const queued = () => Date.now() < new Date(2026, 11, 28, 9).getTime();   // Callie, Sat 26 Dec: approve now, sends Monday. Same date in approvals.py HOLD_UNTIL
   const SAY = {
-    approved: () => 'Approved. Sending in a few seconds.', emailing: () => 'Sending the email now.', emailed: () => 'Email sent. Instagram message is next.', messaging: () => 'Email sent. Sending the Instagram message now.',
+    approved: () => queued() ? 'Approved. Goes out Monday.' : 'Approved. Sending in a few seconds.', emailing: () => 'Sending the email now.', emailed: () => queued() ? 'Email sent. Instagram message goes out Monday.' : 'Email sent. Instagram message is next.', messaging: () => 'Email sent. Sending the Instagram message now.',
     waiting: (a) => 'Email and Instagram message sent.',
     checking: () => 'Checking if they answered.', replied: (a) => (a.note || 'They answered') + ', so no check-in was sent.', done: () => 'Everything sent.', stuck: (a) => 'Paused: ' + a.note + '. Becca is on it.' };
   function wireApprove(el, r) {
@@ -713,9 +714,9 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
     const draw = (err) => {
       const a = appr && appr[r.key], sent = r.deck.sent;
       if (a) { [mail, dm, nudge].forEach((t, i) => { const v = [a.email, a.dm, a.nudge][i]; if (v && t.value !== v) { t.value = v; if (t.tagName) fit(t); } t.readOnly = true; }); } else [mail, dm, nudge].forEach((t) => { t.readOnly = false; });
-      host.innerHTML = (a ? '<b>' + esc((SAY[a.status] || SAY.approved)(a).replace(r.deck.to ? /^$/ : /Email sent\. |Email and /, '').replace(/^Instagram m/, 'Instagram m')) + '</b>' + (a.status === 'approved' ? '<br><button type="button" class="undo">Undo</button>' : '') : sent ? '' : appr ? '<button type="button" class="go">Approve all</button><p>' + (r.deck.to ? 'I send the email and the Instagram message right away' : 'I send the Instagram message right away') + '.</p>' : '') + (err ? '<p class="err" role="alert">' + esc(err) + '</p>' : '');
+      host.innerHTML = (a ? '<b>' + esc((SAY[a.status] || SAY.approved)(a).replace(r.deck.to ? /^$/ : /Email sent\. |Email and /, '').replace(/^Instagram m/, 'Instagram m')) + '</b>' + (a.status === 'approved' ? '<br><button type="button" class="undo">Undo</button>' : '') : sent ? '' : appr ? '<button type="button" class="go">Approve all</button><p>' + (r.deck.to ? 'I send the email and the Instagram message ' : 'I send the Instagram message ') + (queued() ? 'on Monday' : 'right away') + '.</p>' : '') + (err ? '<p class="err" role="alert">' + esc(err) + '</p>' : '');
       host.hidden = !host.innerHTML;
-      const act = (sel, body) => { const b = host.querySelector(sel); if (b) b.onclick = async () => { b.disabled = true; if (sel === '.go' && await stale()) { draw('Some words changed since you opened this, so I am refreshing it. Please read it and click again.'); setTimeout(fresh, 3500); return; } try { appr = await approvals(body()); drawDecks(); if (sel === '.go') toast(r.deck.name + ' approved, sending now', async () => { appr = await approvals({ action: 'undo', id: r.key }); drawDecks(); }); } catch (x) { draw(x.message || 'No connection, please try again.'); } }; };
+      const act = (sel, body) => { const b = host.querySelector(sel); if (b) b.onclick = async () => { b.disabled = true; if (sel === '.go' && await stale()) { draw('Some words changed since you opened this, so I am refreshing it. Please read it and click again.'); setTimeout(fresh, 3500); return; } try { appr = await approvals(body()); drawDecks(); if (sel === '.go') toast(r.deck.name + (queued() ? ' approved, goes out Monday' : ' approved, sending now'), async () => { appr = await approvals({ action: 'undo', id: r.key }); drawDecks(); }); } catch (x) { draw(x.message || 'No connection, please try again.'); } }; };
       act('.go', () => ({ action: 'approve', id: r.key, email: mail.value, dm: dm.value, nudge: nudge.value })); act('.undo', () => ({ action: 'undo', id: r.key }));
     };
     apprDraw.push(draw); draw();
@@ -723,7 +724,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   // Callie, 25 Dec: Decks holds only what still needs her click. The click moves it to Sent at once; Undo shows at the bottom for 20 seconds.
   const out = (r) => { const a = appr && appr[r.key || r.handle.replace(/^@/, '').toLowerCase()]; return !!(r.deck.sent || a); };
   sentReply = (r) => appr && appr[replyKey(r)];
-  sendReply = async (r, dm) => { if (!appr) throw new Error('Still loading, please try again.'); if (!dm.trim()) throw new Error('Write the reply first.'); appr = await approvals({ action: 'approve', id: replyKey(r), email: 'Instagram only', dm, nudge: 'No check-in' }); store.set('bd-draft:' + r.handle, dm); drawEasy(); toast(r.brand + ' approved, sending now', async () => { appr = await approvals({ action: 'undo', id: replyKey(r) }); drawEasy(); }); };
+  sendReply = async (r, dm) => { if (!appr) throw new Error('Still loading, please try again.'); if (!dm.trim()) throw new Error('Write the reply first.'); appr = await approvals({ action: 'approve', id: replyKey(r), email: 'Instagram only', dm, nudge: 'No check-in' }); store.set('bd-draft:' + r.handle, dm); drawEasy(); toast(r.brand + (queued() ? ' approved, goes out Monday' : ' approved, sending now'), async () => { appr = await approvals({ action: 'undo', id: replyKey(r) }); drawEasy(); }); };
   let toastT; const toast = (text, undo) => { const t = $('toast'); clearTimeout(toastT); t.innerHTML = '<span>' + esc(text) + '</span><button type="button">Undo</button>'; t.hidden = false; toastT = setTimeout(() => { t.hidden = true; }, 20000);
     t.querySelector('button').onclick = async () => { clearTimeout(toastT); try { await undo(); t.hidden = true; } catch (x) { t.firstChild.textContent = x.message || 'Too late to undo'; } }; };
   // Callie, 25 Dec night: Decks = not approved yet; approving moves it to Ready to send; sending moves it to Sent.
