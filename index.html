@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta name="page-v" content="2026-12-27a">
+<meta name="page-v" content="2026-12-27b">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -834,7 +834,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
           (d.mailonly ? '' : step(2, 'Then tell them on Instagram', 'Same chat, right after the email goes out', d.dm || DM, copyBtn('Copy message') + '<a target="_blank" rel="noopener" href="https://ig.me/m/' + h + '">Open chat</a>'))) +
           '';   // no follow-ups for now (Callie, 25 Dec)
         el.innerHTML = '<div class="ftop"><b>' + esc(d.name) + '</b><a target="_blank" rel="noopener" href="https://www.instagram.com/' + h + '/">' + esc(r.handle) + '</a><span class="st">' + tag + '</span></div>' +
-          '<div class="from">' + esc(d.first || 'Instagram DM, ' + d.when) + (d.exact ? '' : ' · summary, exact words not saved') + '</div>' + d.talk.map(([w, t]) => w === 'at' ? '<div class="from">' + esc(t) + '</div>' : '<div class="ask' + (w === 'me' ? ' me' : '') + '">' + esc(t) + '</div>').join('') +
+          '<div class="from">' + esc(d.first || 'Instagram DM, ' + d.when) + (d.exact ? '' : ' · summary, exact words not saved') + '</div>' + (d.talk || []).map(([w, t]) => w === 'at' ? '<div class="from">' + esc(t) + '</div>' : '<div class="ask' + (w === 'me' ? ' me' : '') + '">' + esc(t) + '</div>').join('') +
           (d.note ? '<div class="need">' + esc(d.note) + '</div>' : '') +
           '<div class="eact"><a target="_blank" rel="noopener" href="https://callierounds.com/' + d.slug + '/">Open deck</a><a target="_blank" rel="noopener" href="https://www.instagram.com/' + h + '/">Instagram</a><a target="_blank" rel="noopener" href="https://ig.me/m/' + h + '">Open chat</a></div>' +
           '<details' + (out(r) ? '' : ' open') + '><summary>' + (out(r) ? 'What was sent' : 'What I plan to send') + '</summary>' + steps + '<div class="appr" hidden></div></details>';
@@ -853,7 +853,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
       rows.forEach((m) => {
         if (kind === 'review' && m.tier && m.tier !== tier) { tier = m.tier; const t = document.createElement('h3'); t.className = 'tier'; t.textContent = ['Biggest budgets', 'Medium budgets', 'Smaller budgets'][tier - 1]; g.querySelector('.ecards').append(t); }   // highest budget first (Callie, 26 Dec)
         const h = encodeURIComponent(m.handle.slice(1)), el = document.createElement('article'); el.className = 'ecard dcard mk'; el.style.setProperty('--c', c);
-        el.innerHTML = '<div class="ftop"><b>' + esc(m.brand) + '</b><a target="_blank" rel="noopener" href="https://www.instagram.com/' + h + '/">' + esc(m.handle) + '</a><span class="st">' + tag + '</span></div><div class="need nx"></div>' + (kind === 'final' ? changed(m) : '') + m.talk.map(([w, t]) => w === 'at' ? '<div class="from">' + esc(t) + '</div>' : '<div class="ask' + (w === 'me' ? ' me' : '') + '">' + esc(t) + '</div>').join('') +
+        el.innerHTML = '<div class="ftop"><b>' + esc(m.brand) + '</b><a target="_blank" rel="noopener" href="https://www.instagram.com/' + h + '/">' + esc(m.handle) + '</a><span class="st">' + tag + '</span></div><div class="need nx"></div>' + (kind === 'final' ? changed(m) : '') + (m.talk || []).map(([w, t]) => w === 'at' ? '<div class="from">' + esc(t) + '</div>' : '<div class="ask' + (w === 'me' ? ' me' : '') + '">' + esc(t) + '</div>').join('') +
           '<p class="err" role="alert"></p><div class="eact">' + (m.slug ? '<a target="_blank" rel="noopener" href="https://callierounds.com/' + m.slug + '/">Open deck</a>' : '') + (kind === 'review' || kind === 'hold' || kind === 'final' || kind === 'okd' ? '<button type="button" class="copy go okd">Approve deck</button>' : '') + (m.slug && m.kind === 'review' && kind !== 'okd' ? '<button type="button" class="chb" aria-expanded="false">Ask for a change</button>' : '') + (['review', 'final', 'hold'].includes(kind) ? '<button type="button" class="hold">' + (kind === 'hold' ? 'Take off hold' : 'Put on hold') + '</button><button type="button" class="selfd">I replied myself</button>' : '') + '<a target="_blank" rel="noopener" href="https://ig.me/m/' + h + '">Open chat</a></div>' + (m.slug && m.kind === 'review' && kind !== 'okd' ? '<div class="asked" hidden></div><div class="chg" hidden><textarea maxlength="450" aria-label="What to change on the ' + esc(m.brand) + ' deck" placeholder="What is wrong with it?"></textarea><button type="button">Send to Becca</button><p class="err" role="alert"></p></div>' : '');
         const f = formRows.find((x) => x.hold && x.handle === m.handle), nx = el.querySelector('.nx');
         if (f) { const fc = formCard(f), d = document.createElement('details'); d.className = 'fcard'; d.innerHTML = '<summary>Your form answers</summary>'; d.append(fc.querySelector('.qs')); el.append(d); d.addEventListener('toggle', () => d.querySelectorAll('textarea').forEach(fit));
