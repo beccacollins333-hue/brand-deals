@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta name="page-v" content="2026-12-26r">
+<meta name="page-v" content="2026-12-26s">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -302,6 +302,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
 #e-ask:not(:empty){margin-top:34px}.rcard .chg{margin-top:12px}
 .what{margin:4px 0 18px}.what h3{margin:0 0 10px;font-size:15px;font-weight:600;color:var(--fg)}.what ul{margin:0;padding:0;list-style:none;display:grid;gap:12px}.what li{display:grid;grid-template-columns:132px minmax(0,1fr);gap:14px;align-items:start}.what li>div:only-child{grid-column:1/-1}.what img{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:8px}.what b{color:var(--fg);font-size:14.5px;font-weight:600}.what p{margin:4px 0 0;color:var(--text);font-size:14px;line-height:1.5}#x-final:not(:empty)+#x-groups:not(:empty){margin-top:38px}
 @media (max-width:640px){.what li{grid-template-columns:104px minmax(0,1fr);gap:12px}}
+.tier{grid-column:1/-1;margin:18px 0 -2px;color:var(--fg);font-size:16px;font-weight:500}.tier:first-child{margin-top:0}
 </style>
 </head>
 <body>
@@ -839,10 +840,11 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
     const needs = (m) => { const f = m.kind !== 'review' && formRows.find((x) => x.hold && x.handle === m.handle); return !!f && formCard(f).missing().length > 0; };
     const openLater = new Set(laterOpen);
     [['okd', 'Just approved', 'var(--green)', 'Deck approved'], ['final', 'You approved every change, now approve the deck', 'var(--green)', 'Changes approved'], ['review', 'To review', 'var(--green)', 'Ready to review'], ['ask', 'Your answer', 'var(--yellow)', 'Needs your answer'], ['redo', 'Being updated', 'var(--grey)', 'With Becca'], ['deck', 'Being made', 'var(--grey)', 'Being made']].forEach(([kind, name, c, tag]) => {
-      const rows = making.filter((m) => kind === (okd(m) ? (okWait(m) ? 'okd' : '') : needs(m) ? 'ask' : mkKind(m))); if (!rows.length) return; const later = false;
+      const rows = making.filter((m) => kind === (okd(m) ? (okWait(m) ? 'okd' : '') : needs(m) ? 'ask' : mkKind(m))); if (!rows.length) return; const later = false; let tier = 0;
       const g = document.createElement(later ? 'details' : 'div'); g.className = 'group' + (later ? ' later' : ''); const head = '<div class="group-head" style="--c:' + c + '"><i></i><h2>' + name + '</h2><span>' + rows.length + '</span></div>'; g.innerHTML = (later ? '<summary>' + head + '</summary>' : head) + '<div class="ecards"></div>';
       if (later) { g.open = openLater.has(kind); g.addEventListener('toggle', () => { laterOpen[g.open ? 'add' : 'delete'](kind); g.querySelectorAll('textarea').forEach(fit); }); }
       rows.forEach((m) => {
+        if (kind === 'review' && m.tier && m.tier !== tier) { tier = m.tier; const t = document.createElement('h3'); t.className = 'tier'; t.textContent = ['Biggest budgets', 'Medium budgets', 'Smaller budgets'][tier - 1]; g.querySelector('.ecards').append(t); }   // highest budget first (Callie, 26 Dec)
         const h = encodeURIComponent(m.handle.slice(1)), el = document.createElement('article'); el.className = 'ecard dcard mk'; el.style.setProperty('--c', c);
         el.innerHTML = '<div class="ftop"><b>' + esc(m.brand) + '</b><a target="_blank" rel="noopener" href="https://www.instagram.com/' + h + '/">' + esc(m.handle) + '</a><span class="st">' + tag + '</span></div><div class="need nx"></div>' + (kind === 'final' ? changed(m) : '') + m.talk.map(([w, t]) => w === 'at' ? '<div class="from">' + esc(t) + '</div>' : '<div class="ask' + (w === 'me' ? ' me' : '') + '">' + esc(t) + '</div>').join('') +
           '<p class="err" role="alert"></p><div class="eact">' + (m.slug ? '<a target="_blank" rel="noopener" href="https://callierounds.com/' + m.slug + '/">Open deck</a>' : '') + (kind === 'review' || kind === 'final' || kind === 'okd' ? '<button type="button" class="copy go okd">Approve deck</button>' : '') + (m.slug && m.kind === 'review' && kind !== 'okd' ? '<button type="button" class="chb" aria-expanded="false">Ask for a change</button>' : '') + '<a target="_blank" rel="noopener" href="https://ig.me/m/' + h + '">Open chat</a></div>' + (m.slug && m.kind === 'review' && kind !== 'okd' ? '<div class="asked" hidden></div><div class="chg" hidden><textarea maxlength="450" aria-label="What to change on the ' + esc(m.brand) + ' deck" placeholder="What is wrong with it?"></textarea><button type="button">Send to Becca</button><p class="err" role="alert"></p></div>' : '');
@@ -875,10 +877,10 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
     [['sent', 'Waiting on them', 'var(--blue)'], ['quiet', 'Only a bot so far', 'var(--grey)'], ['closed', 'Said no or not a fit', 'var(--mute)']].forEach(([w, name, c]) => { const rows = rest.filter((r) => r.where === w); if (rows.length) hs.append(restGroup(name, c, rows)); });
     const g = document.createElement('div'); g.className = 'group';
     g.innerHTML = '<div class="group-head" style="--c:var(--grey)"><i></i><h2>If they write back</h2></div><div class="ecards"></div>';
-    [['What do you have in mind?', "I put together a collaboration deck, if you get a chance to have a look, I'd really love to hear your thoughts: [deck link] ☺️"],
+    [['What do you have in mind?', "Thank you so much for getting back to me! I put together a collaboration deck to share what I've got in mind, linked here: [deck link]\n\nLooking forward to hearing your thoughts ☺️"],
      ['What are your rates?', 'All of the packages are near the end of the deck! Is there a good time for you to hop on a call? ☺️'],
-     ['We can send you free product', "Thank you so much, that's so kind! I'm focusing on paid partnerships right now, would you have a budget for this one? ☺️"],
-     ['Not right now', 'No worries at all, thank you for letting me know! When would be a good time to check back in? ☺️']].forEach(([q, a]) => {
+     ['We can send you free product', "Thank you so much, that's so kind! I'm only taking paid partnerships at this time, but if that's something you guys are open to, I'd love to create a deck to share some fun concepts I have in mind ☺️"],
+     ['Not right now', "No worries at all, thank you for letting me know! Please don't hesitate to reach out if you're seeking new creators in the future ☺️"]].forEach(([q, a]) => {
       const el = document.createElement('article'); el.className = 'ecard dcard';
       el.innerHTML = '<div class="ask" style="margin-top:0">' + esc(q) + '</div><div class="step" style="border-top:0;margin-top:0;padding-top:4px">' + box(a, 'Answer to: ' + q) + '<div class="eact">' + copyBtn('Copy answer') + '</div></div>';
       wireCopy(el); g.querySelector('.ecards').append(el);
