@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta name="page-v" content="2026-12-26u">
+<meta name="page-v" content="2026-12-26v">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -296,6 +296,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
 .fx-end{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px;padding-top:18px;border-top:1px solid var(--line);max-width:460px}.fx-end a{display:grid;place-items:center}.fx-end .all{background:var(--green);border-color:var(--green);color:#06120D}.fx-end button:disabled{opacity:.6}
 .fx-end p{grid-column:1/-1;min-height:0;padding:0;border:0;color:var(--dim);font-size:14px;font-weight:400}
 @media (max-width:640px){.fx-ba{grid-template-columns:minmax(0,1fr);gap:16px}.fx-ba .was img{width:46%;margin-bottom:8px}.tabs:not(.sub) .tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:56px;padding:6px 0}.tabs:not(.sub) .tab em{margin-left:0}}
+.goes{margin:6px 0 2px;color:var(--dim);font-size:13.5px;overflow-wrap:anywhere}.goes b{color:var(--text);font-weight:500}
 @media (min-width:641px) and (max-width:1000px){.tabs:not(.sub){gap:0;padding:0 24px;justify-content:space-between}.tabs:not(.sub) .tab{font-size:13px}.tabs:not(.sub) .tab .lg{display:none}.tabs:not(.sub) .tab em{margin-left:6px}}
 @media (max-width:384px){.tabs{padding:0 10px}.tab{font-size:12px}.tab em{margin-left:3px;padding-left:5px;padding-right:5px;font-size:10px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
@@ -777,7 +778,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   const fxState = (slug) => { const g = slug && fixes.find((x) => x.slug === slug), st = g ? fxGroup(g) : ''; return st !== 'open' && taught[(slug || '').replace(/-/g, '_') + '.change']?.pick === 'change' ? 'becca' : st; };
   const mkKind = (m) => okd(m) ? 'okd' : m.hold ? 'hold' : m.kind !== 'review' ? m.kind : ({ open: 'check', becca: 'withb', done: 'final' })[fxState(m.slug)] || 'review';
   const foldOpen = new Set();
-  const fold = (n, body) => { const d = document.createElement('details'), id = body.dataset.f || (body.dataset.f = body.querySelector('h2').textContent); d.className = 'withb'; d.innerHTML = '<summary>With Becca <b>' + n + '</b></summary>'; d.append(body); d.open = foldOpen.has(id); d.addEventListener('toggle', () => foldOpen[d.open ? 'add' : 'delete'](id)); return d; };
+  const fold = (n, body, label) => { const d = document.createElement('details'), id = body.dataset.f || (body.dataset.f = body.querySelector('h2').textContent); d.className = 'withb'; d.innerHTML = '<summary>' + (label || 'With Becca') + ' <b>' + n + '</b></summary>'; d.append(body); d.open = foldOpen.has(id); d.addEventListener('toggle', () => foldOpen[d.open ? 'add' : 'delete'](id)); return d; };
   const changed = (m) => { const xs = fixes.filter((g) => g.slug === m.slug).flatMap((g) => g.items).filter((x) => x.a && !x.wait); return xs.length ? '<div class="what"><h3>What changed</h3><ul>' + xs.map((x) => '<li>' + (x.a.img ? '<img loading="lazy" src="' + esc(x.a.img) + '" alt="">' : '') + '<div><b>' + esc(x.label) + '</b><p>' + esc(x.a.img || !x.a.t ? 'You asked: ' + x.ask : 'Now: ' + x.a.t) + '</p></div></li>').join('') + '</ul></div>' : ''; };
   const noteOf = (m) => taught[(m.slug || '').replace(/-/g, '_') + '.change'];
   function drawFixes() {
@@ -856,6 +857,8 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
           const say = () => { const miss = fc.missing(); nx.classList.toggle('wait', !miss.length && kind !== 'review'); nx.innerHTML = '<b>Next:</b> ' + (miss.length ? 'you answer "' + esc(miss[0]) + '" under Your form answers. ' : '') + esc(kind === 'final' ? 'you already approved the changes below. Approve the deck and their form is ready for you in Forms.' : m.next); }; say(); d.addEventListener('input', say); d.addEventListener('click', () => setTimeout(say)); }
         else nx.classList.toggle('wait', !['review', 'final'].includes(kind)), nx.innerHTML = '<b>Next:</b> ' + esc(kind === 'final' ? 'you already approved the changes below. Approve the deck and it moves to Ready to send.' : m.next);
         if (kind === 'final') { const d = document.createElement('details'); d.className = 'fcard'; d.innerHTML = '<summary>Your messages with them</summary>'; [...el.querySelectorAll(':scope > .from, :scope > .ask')].forEach((x) => d.append(x)); if (d.children.length > 1) el.append(d); }
+        if (kind === 'review' || kind === 'hold') { if (kind === 'review') { el.querySelector('.st').remove(); nx.className = 'goes'; nx.innerHTML = f ? 'Goes in their form' : m.msg && m.msg.to ? 'Goes to <b>' + esc(m.msg.to) + '</b>' : 'Goes as an Instagram message'; }
+          const ts = [...el.querySelectorAll(':scope > .from, :scope > .ask')]; if (ts.length) { const d = document.createElement('details'); d.className = 'fcard'; d.innerHTML = '<summary>Your messages with them</summary>'; ts.forEach((x) => d.append(x)); el.append(d); } }
         const cb = el.querySelector('.chb');
         if (cb) { // her note goes to <slug>.change; Becca's watcher picks it up, sets pick to done when the deck is updated
           const id = m.slug.replace(/-/g, '_') + '.change', bx = el.querySelector('.chg'), ta = bx.querySelector('textarea'), bt = bx.querySelector('button'), as = el.querySelector('.asked'), dk = 'chg-' + id;
@@ -878,7 +881,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
     if (!$('h-groups').children.length) $('h-groups').innerHTML = '<div class="allsent"><b>Nothing on hold</b><p>Brands that need an app or a login wait here.</p></div>';
     if (!hd.children.length) hd.innerHTML = '<div class="allsent"><b>No decks to review</b><p>New decks show up here. Decks you asked me to change are in Changes.</p></div>';
     if (lateD.length) { const w = document.createElement('div'); lateD.forEach((g) => w.append(g)); hd.append(fold(w.querySelectorAll('.ecard').length, w)); }
-    [['sent', 'Waiting on them', 'var(--blue)'], ['quiet', 'Only a bot so far', 'var(--grey)'], ['closed', 'Said no or not a fit', 'var(--mute)']].forEach(([w, name, c]) => { const rows = rest.filter((r) => r.where === w); if (rows.length) hs.append(restGroup(name, c, rows)); });
+    [['sent', 'Waiting on them', 'var(--blue)'], ['quiet', 'Only a bot so far', 'var(--grey)']].forEach(([w, name, c]) => { const rows = rest.filter((r) => r.where === w); if (rows.length) hs.append(fold(rows.length, restGroup(name, c, rows), name)); });
     const g = document.createElement('div'); g.className = 'group';
     g.innerHTML = '<div class="group-head" style="--c:var(--grey)"><i></i><h2>If they write back</h2></div><div class="ecards"></div>';
     [['What do you have in mind?', "Thank you so much for getting back to me! I put together a collaboration deck to share what I've got in mind, linked here: [deck link]\n\nLooking forward to hearing your thoughts ☺️"],
