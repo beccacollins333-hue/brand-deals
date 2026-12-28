@@ -701,7 +701,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   const dstate = (d) => (d.sent ? 'sent' : d.approved ? 'ready' : 'review');
   const mailText = (d) => d.mail || 'Hi ' + d.greet + ',\n\nThis is Callie (@callie.rounds) reaching out. I was passed this contact to continue conversations about the opportunity to partner with ' + d.name + '!\n\nI put together a collaboration deck for you to review, linked here:\nhttps://callierounds.com/' + d.slug + '/\n\nLooking forward to discussing the opportunity further :)\n\nBest,\nCallie';
   const nudgeText = (d) => 'Hi ' + (/team$/i.test(d.greet) ? d.greet : d.name + ' team') + ',\n\nI just wanted to check in and see if your team has had a chance to look at the collaboration deck I put together, so far.\n\nI\'d really love to hear your thoughts ☺️';
-  const DM = "Amazing! I've just passed on a proposal to that email. Please let me know if it was well received ☺️";
+  const DM = "amazing! I've just passed on a proposal to that email. please let me know if it was well received ☺️";
   /* Approve all (Callie, 25 Dec): her click lets Becca send exactly these words for this brand. */
   const API = 'https://cr-creator-deals.netlify.app/api/brand-approvals', TEST = new URLSearchParams(location.hash.slice(1)).has('test');
   const token = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode((TEST ? 'approve-test:' : 'approve:') + k)))].map((x) => x.toString(16).padStart(2, '0')).join('');
