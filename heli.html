@@ -1,0 +1,34 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>Swiss heli photos</title>
+<style>
+*{box-sizing:border-box;margin:0}body{background:#faf8f4;color:#1c1b19;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;padding:0 0 140px;-webkit-text-size-adjust:100%}
+header,main{max-width:1180px;margin:0 auto;padding:0 16px}header{padding-top:28px;padding-bottom:18px}h1{font-size:28px;font-weight:600;letter-spacing:-.02em}header p{color:#6b665d;margin-top:4px}h2{font-size:18px;font-weight:600;margin:28px 0 12px}
+.g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}@media(min-width:900px){.g{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}.p{position:relative;border:0;padding:0;background:#ebe6dc;border-radius:12px;overflow:hidden;aspect-ratio:3/2;display:block;width:100%}.p img{width:100%;height:100%;object-fit:cover;display:block}
+.p.on{outline:3px solid #2e7d6f;outline-offset:2px}.p span{position:absolute;left:6px;right:6px;bottom:6px;display:flex;flex-wrap:wrap;gap:4px}.p i{font-style:normal;font-size:12px;font-weight:600;background:#2e7d6f;color:#fff;border-radius:6px;padding:3px 7px}
+:focus-visible{outline:3px solid #2e7d6f;outline-offset:2px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #e3ddd0;padding:12px 16px calc(12px + env(safe-area-inset-bottom))}.bar div{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:12px}.bar p{flex:1;font-size:15px}.send{min-height:48px;padding:0 22px;border:0;border-radius:10px;background:#2e7d6f;color:#fff;font-weight:600;white-space:nowrap}.send:disabled{opacity:.4}
+dialog{border:0;padding:0;background:#fff;color:inherit;width:min(720px,100%);max-width:100%;max-height:100dvh;margin:auto;border-radius:16px;overflow:auto}dialog::backdrop{background:rgba(20,18,15,.72)}@media(max-width:640px){dialog{margin:0;width:100%;height:100dvh;border-radius:0}}
+dialog img{width:100%;max-height:52dvh;object-fit:contain;background:#1c1b19;display:block}.in{padding:16px}.in h3{font-size:18px;font-weight:600;margin-bottom:12px}.s{display:grid;grid-template-columns:1fr 1fr;gap:8px}.s button{min-height:48px;border:1px solid #d8d1c2;background:#fff;border-radius:10px;padding:6px 10px;font-size:15px;text-align:left;line-height:1.2}.s small{display:block;color:#6b665d;font-size:12px}.s [aria-pressed=true]{background:#2e7d6f;border-color:#2e7d6f;color:#fff}.s [aria-pressed=true] small{color:#fff}.nav{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:8px;margin-top:14px}.nav button{min-height:48px;border:0;border-radius:10px;background:#efeade;font-weight:600}
+.msg{padding:40px 0}
+</style></head><body>
+<header><h1>Swiss heli photos</h1><p>Tap a photo, then tap where it goes in the deck.</p></header><main id="m"></main>
+<div class="bar" id="bar" hidden><div><p id="say" role="status"></p><button class="send" id="send">Send my picks</button></div></div>
+<dialog id="d" aria-label="Photo"><img id="di" alt=""><div class="in"><h3>Where does it go?</h3><div class="s" id="ds"></div><div class="nav"><button id="pv">Previous</button><button id="cl">Done</button><button id="nx">Next</button></div></div></dialog>
+<script>
+(async()=>{const $=i=>document.getElementById(i),st={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const S=[['Cover','First picture'],['Phone cover','Cover on a phone'],['Glaciers','Over the glaciers'],['Skids','Hanging from the skids'],['Exit','Letting go together'],['Heli card','Logo on the helicopter'],['Skid card','Logo on the skids'],['Clothing','Logo on your clothes'],['Valley','Parachutes'],['Blue hour','Last jump at dusk']];
+const key=new URLSearchParams(location.hash.slice(1)).get('k')||st.get('bd-k');if(key)st.set('bd-k',key);
+let P;try{P=await(await fetch('heli.json?'+Date.now(),{cache:'no-store'})).json()}catch(e){$('m').innerHTML='<p class="msg">The photos did not load. Please refresh.</p>';return}
+const pick=JSON.parse(st.get('heli-picks')||'{}'),all=[...P.new,...P.old];let cur=0;
+const cell=p=>{const b=document.createElement('button');b.className='p';b.dataset.id=p.id;b.setAttribute('aria-label',p.t);b.innerHTML='<img loading="lazy" alt="" src="'+p.f+'"><span></span>';b.onclick=()=>{cur=all.indexOf(p);show();$('d').showModal()};return b};
+for(const[t,l]of[['New photos',P.new],['Earlier photos',P.old]]){const h=document.createElement('h2');h.textContent=t+' ('+l.length+')';const g=document.createElement('div');g.className='g';l.forEach(p=>g.append(cell(p)));$('m').append(h,g)}
+const n=()=>S.filter(s=>pick[s[0]]).length;
+const paint=()=>{document.querySelectorAll('.p').forEach(b=>{const x=S.filter(s=>pick[s[0]]===b.dataset.id);b.classList.toggle('on',!!x.length);b.querySelector('span').innerHTML=x.map(s=>'<i>'+s[0]+'</i>').join('')});$('say').textContent=n()?n()+' of '+S.length+' spots filled':'No photos picked yet';$('send').disabled=!n()};
+const show=()=>{const p=all[cur];$('di').src=p.f;$('di').alt=p.t;$('ds').innerHTML='';S.forEach(s=>{const b=document.createElement('button');b.innerHTML=s[0]+'<small>'+s[1]+'</small>';b.setAttribute('aria-pressed',pick[s[0]]===p.id);b.onclick=()=>{pick[s[0]]===p.id?delete pick[s[0]]:pick[s[0]]=p.id;st.set('heli-picks',JSON.stringify(pick));$('send').textContent='Send my picks';paint();show()};$('ds').append(b)})};
+$('pv').onclick=()=>{cur=(cur+all.length-1)%all.length;show()};$('nx').onclick=()=>{cur=(cur+1)%all.length;show()};$('cl').onclick=()=>$('d').close();$('d').onclick=e=>{if(e.target===$('d'))$('d').close()};
+document.addEventListener('keydown',e=>{if($('d').open){if(e.key==='ArrowLeft')$('pv').click();if(e.key==='ArrowRight')$('nx').click()}});
+$('send').onclick=async()=>{const b=$('send');b.disabled=true;$('say').textContent='Sending';try{if(!key)throw 0;const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('approve:'+key)),tok=[...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const r=await fetch('https://cr-creator-deals.netlify.app/api/brand-approvals?teach=1',{method:'POST',headers:{authorization:'Bearer '+tok,'content-type':'application/json'},body:JSON.stringify({action:'teach',id:new URLSearchParams(location.hash.slice(1)).has('test')?'heli_page_test.fix':'above_the_alps_new.fix',pick:'ok',note:'v1|'+S.filter(s=>pick[s[0]]).map(s=>s[0]+' = '+pick[s[0]]).join(', ')})});if(!r.ok)throw 0;$('say').textContent='Sent. I am putting them in the deck.';b.textContent='Send again';b.disabled=false}
+catch(e){$('say').textContent=key?'Not sent. Check your internet and try again.':'Not sent. Please open the link Becca sent you.';b.disabled=false}};
+$('bar').hidden=false;paint()})();
+</script></body></html>
