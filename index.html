@@ -695,7 +695,9 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
     $('e-left').textContent = left; try { drawAsk(); } catch (e) { $('easy-count').textContent = left; }   // first draw runs before the rest is loaded
     $('e-bar').style.width = pct(done, easyRows.length) + '%';
   }
-  const replyKey = (r) => r.handle.replace(/^@/, '').toLowerCase() + '.reply';
+  /* A brand that answers again gets easy.json "round": 2, 3...: a new id, so Send works again (28 Dec, T-HOBBY). */
+  const rnd = (r) => r.easy.round > 1 ? '..' + r.easy.round : '';
+  const replyKey = (r) => r.handle.replace(/^@/, '').toLowerCase() + rnd(r) + '.reply';
   let sentReply = () => null, sendReply = null;
   /* Tell Becca something (Callie, 27 Dec): her note about a reply goes to ask_<handle>.change, the same place as "I need your answer"; changes.py wakes Becca. The card stays until she sends or closes it. */
   function noteBecca(r, el) {
@@ -717,12 +719,12 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
         const e = r.easy, h = encodeURIComponent((e.chat || r.handle).replace(/^@/, ''));
         const el = document.createElement('article'); el.className = 'ecard' + (e.big ? ' big' : '') + (isDone(r) ? ' done' : '');
         el.innerHTML = '<div class="ftop"><b>' + esc(r.brand) + '</b><a target="_blank" rel="noopener" href="https://www.instagram.com/' + encodeURIComponent(r.handle.replace(/^@/, '')) + '/">' + esc(r.handle) + '</a>' + (e.big ? '<span class="bigtag">Biggest</span>' : '') + (e.when ? '<span class="due">' + esc(e.when) + '</span>' : '') + '</div>' +
-          (e.talk || [['them', e.ask]]).map(([w, t]) => w === 'at' ? '<div class="when">' + esc(t) + '</div>' : '<div class="ask' + (w === 'me' ? ' me' : '') + '">' + esc(t) + '</div>').join('') + (e.chat ? '<div class="when" style="color:var(--green);font-weight:600">New message to @' + esc(e.chat) + '</div>' : '') + '<textarea rows="1" aria-label="Your reply to ' + esc(r.brand) + '" placeholder="Your reply">' + esc(store.get('bd-draft:' + r.handle) ?? e.reply) + '</textarea>' +
+          (e.talk || [['them', e.ask]]).map(([w, t]) => w === 'at' ? '<div class="when">' + esc(t) + '</div>' : '<div class="ask' + (w === 'me' ? ' me' : '') + '">' + esc(t) + '</div>').join('') + (e.chat ? '<div class="when" style="color:var(--green);font-weight:600">New message to @' + esc(e.chat) + '</div>' : '') + '<textarea rows="1" aria-label="Your reply to ' + esc(r.brand) + '" placeholder="Your reply">' + esc(store.get('bd-draft:' + r.handle + rnd(r)) ?? e.reply) + '</textarea>' +
           (e.need ? '<div class="need">' + esc(e.need) + '</div>' : '') +
           '<div class="eact"><button type="button" class="copy go">' + (queued() ? 'Send Monday' : e.chat ? 'Send to @' + esc(e.chat) : 'Send') + '</button><a target="_blank" rel="noopener" href="https://ig.me/m/' + h + '">' + (e.chat ? 'Open @' + esc(e.chat) : 'Open chat') + '</a><button type="button" class="nd">Needs a deck</button><button type="button" class="dn">' + 'I replied myself</button><button type="button" class="no">Do not respond</button><button type="button" class="tb" aria-expanded="false">Tell Becca something</button></div><p class="err" role="alert"></p><div class="asked" hidden></div><div class="chg" hidden><textarea maxlength="900" aria-label="Note to Becca about ' + esc(r.brand) + '" placeholder="Tell Becca what to do with this one"></textarea><button type="button">Send to Becca</button><p class="err" role="alert"></p></div>';
         noteBecca(r, el);
         const ta = el.querySelector('textarea');
-        ta.oninput = () => { fit(ta); store.set('bd-draft:' + r.handle, ta.value); };
+        ta.oninput = () => { fit(ta); store.set('bd-draft:' + r.handle + rnd(r), ta.value); };
         const go = el.querySelector('.go'); if (go) go.onclick = async () => { if (/\[[^\]]+\]/.test(ta.value)) { el.querySelector('.err').textContent = 'Fill in the part in [brackets] first.'; return; } go.disabled = true; try { await sendReply(r, ta.value); } catch (x) { el.querySelector('.err').textContent = x.message || 'No connection, please try again.'; go.disabled = false; } };
         const nd = el.querySelector('.nd'); nd.onclick = async () => { nd.disabled = true; try { await deckTap(r, 'deck'); } catch (x) { el.querySelector('.err').textContent = 'Not saved, please try again.'; nd.disabled = false; return; }
           toast(r.brand + ' moved to Decks', async () => { await deckTap(r, 'undo'); }); };
@@ -784,7 +786,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
     });
   }
   sentReply = (r) => appr && appr[replyKey(r)];
-  sendReply = async (r, dm) => { if (!appr) throw new Error('Still loading, please try again.'); if (!dm.trim()) throw new Error('Write the reply first.'); appr = await approvals({ action: 'approve', id: replyKey(r), email: 'Instagram only', dm, nudge: 'No check-in' }); store.set('bd-draft:' + r.handle, dm); drawEasy(); toast(r.brand + (queued() ? ' approved, goes out Monday' : ' approved, sending now'), async () => { appr = await approvals({ action: 'undo', id: replyKey(r) }); drawEasy(); }); };
+  sendReply = async (r, dm) => { if (!appr) throw new Error('Still loading, please try again.'); if (!dm.trim()) throw new Error('Write the reply first.'); appr = await approvals({ action: 'approve', id: replyKey(r), email: 'Instagram only', dm, nudge: 'No check-in' }); store.set('bd-draft:' + r.handle + rnd(r), dm); drawEasy(); toast(r.brand + (queued() ? ' approved, goes out Monday' : ' approved, sending now'), async () => { appr = await approvals({ action: 'undo', id: replyKey(r) }); drawEasy(); }); };
   let toastT; const toast = (text, undo) => { const t = $('toast'); clearTimeout(toastT); t.innerHTML = '<span>' + esc(text) + '</span><button type="button">Undo</button>'; t.hidden = false; toastT = setTimeout(() => { t.hidden = true; }, 20000);
     t.querySelector('button').onclick = async () => { clearTimeout(toastT); try { await undo(); t.hidden = true; } catch (x) { t.firstChild.textContent = x.message || 'Too late to undo'; } }; };
   // Callie, 25 Dec night: Decks = not approved yet; approving moves it to Ready to send; sending moves it to Sent.
