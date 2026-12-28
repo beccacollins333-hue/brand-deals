@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta name="page-v" content="2026-12-27h">
+<meta name="page-v" content="2026-12-27i">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -115,6 +115,9 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
 .section{margin-top:46px;padding-top:16px;border-top:1px solid var(--line2)}
 .section-head{display:flex;justify-content:space-between;align-items:baseline;gap:16px}
 .section-head p{color:var(--mute);font-size:12px}
+.irows{display:grid;gap:12px;margin-top:14px}.irow{display:grid;grid-template-columns:210px 1fr 74px;gap:14px;align-items:center;font-size:13px;color:var(--text)}
+.irow .ib{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--raise)}.irow .ib i{background:var(--c);min-width:0}.irow b{text-align:right;color:var(--fg);font-weight:500}.ih{margin-top:26px;font-size:15px}
+@media(max-width:640px){.irow{grid-template-columns:1fr auto;gap:6px 10px}.irow .ib{grid-column:1/-1;grid-row:2}}
 .tracks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:16px}
 .track{min-width:0;padding:15px 16px 16px;border:1px solid var(--line);border-radius:8px;background:var(--raise);transition:border-color .15s,transform .15s}
 .track:hover{border-color:var(--line2);transform:translateY(-2px)}
@@ -373,6 +376,14 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
         <div class="chart"><h2>Sent against replied by opener</h2><div class="legend"><span><i style="background:var(--green)"></i>Sent</span><span><i style="background:var(--blue)"></i>Replied</span></div><div class="plot" id="c-bars"></div></div>
         <div class="chart"><h2>Where the replies sit</h2><div class="tree" id="c-tree"></div></div>
       </div>
+      <div class="section" id="intel" hidden>
+        <div class="section-head"><h2>Who says yes</h2><p>best kind of brand first</p></div>
+        <p class="summary" id="i-sum"></p>
+        <div class="legend" id="i-legend"></div>
+        <div class="irows" id="i-rows"></div>
+        <h2 class="ih">Why they said no</h2>
+        <div class="irows" id="i-why"></div>
+      </div>
       <div class="section">
         <div class="section-head"><h2>Milestones</h2><p>1 XP per DM, 5 per reply, 20 per real conversation</p></div>
         <div class="tracks" id="tracks"></div>
@@ -440,6 +451,17 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   $('streak-n').textContent = streak + ' day streak';
   if (!streak) $('streak').classList.add('off');
   const asOf = new Date(stats.asOf);
+  { // Who says yes (27 Dec 2026): tools/brand-reply-intel.py writes the numbers from every reply in the sheet
+    const I = data.intel, IC = [['warm', 'Yes, or gave an email', '--green'], ['form', 'Sent a form', '--blue'], ['gift', 'Free product only', '--yellow'], ['no', 'No', '--coral'], ['none', 'Robot reply only', '--grey']];
+    if (I && I.byType) {
+      $('intel').hidden = false;
+      const T = I.byType.filter((t) => t.delivered >= 10), top = T.slice(0, 2).map((t) => t.name.toLowerCase()), W = I.why[0];
+      $('i-sum').innerHTML = '<b>' + I.all.warm + ' of ' + I.all.delivered + '</b> brands said yes or gave an email. Best so far: <b>' + top.map(esc).join('</b> and <b>') + '</b>.';
+      $('i-legend').innerHTML = IC.map((c) => '<span><i style="background:var(' + c[2] + ')"></i>' + c[1] + '</span>').join('') + '<span><i style="background:var(--raise)"></i>No answer</span>';
+      $('i-rows').innerHTML = T.map((t) => '<div class="irow"><span>' + esc(t.name) + '</span><span class="ib">' + IC.map((c) => '<i style="--c:var(' + c[2] + ');width:' + 100 * t[c[0]] / t.delivered + '%"></i>').join('') + '</span><b class="num">' + t.warm + ' of ' + t.delivered + '</b></div>').join('');
+      $('i-why').innerHTML = I.why.map((w) => '<div class="irow"><span>' + esc(w[0][0].toUpperCase() + w[0].slice(1)) + '</span><span class="ib"><i style="--c:var(--coral);width:' + 100 * w[1] / W[1] + '%"></i></span><b class="num">' + w[1] + '</b></div>').join('');
+    }
+  }
   $('records').textContent = fmt(stats.total || all.length) + ' brands' + (isNaN(asOf) ? '' : ' · updated ' + asOf.toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' }));
   $('reply-count').textContent = deals.length;
 
