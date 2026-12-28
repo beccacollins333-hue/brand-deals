@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta name="page-v" content="2026-12-27i">
+<meta name="page-v" content="2026-12-27j">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -690,6 +690,16 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   }
   const replyKey = (r) => r.handle.replace(/^@/, '').toLowerCase() + '.reply';
   let sentReply = () => null, sendReply = null;
+  /* Tell Becca something (Callie, 27 Dec): her note about a reply goes to ask_<handle>.change, the same place as "I need your answer"; changes.py wakes Becca. The card stays until she sends or closes it. */
+  function noteBecca(r, el) {
+    const id = askId(r), dk = 'tb-' + id, tb = el.querySelector('.tb'), bx = el.querySelector('.chg'), nt = bx.querySelector('textarea'), bt = bx.querySelector('button'), er = bx.querySelector('.err'), as = el.querySelector('.asked');
+    const show = el.showNote = () => { const t = taught[id]; as.hidden = !t || !t.note; if (t && t.note) as.innerHTML = '<b>' + (t.pick === 'done' ? 'Done:' : 'Sent to Becca:') + '</b> ' + esc(t.note); }; show();
+    const open = (o) => { bx.hidden = !o; tb.setAttribute('aria-expanded', o); }; nt.value = store.get(dk) || ''; open(!!nt.value);
+    nt.oninput = () => { store.set(dk, nt.value); er.textContent = ''; };
+    tb.onclick = () => { open(bx.hidden); if (!bx.hidden) nt.focus(); };
+    bt.onclick = async () => { const v = nt.value.trim(), t = taught[id]; if (!v) { er.textContent = 'Write your note first.'; return; } bt.disabled = true;
+      try { taught = await teachApi({ action: 'teach', id, pick: 'change', note: (t && t.pick === 'change' && t.note ? t.note + '\n' : '') + v }) || taught; nt.value = ''; store.set(dk, ''); open(false); show(); toast(r.brand + ': sent to Becca', async () => { taught = await teachApi({ action: 'teach', id, pick: 'done', note: '' }) || taught; show(); }); } catch (x) { er.textContent = 'Not saved, please try again.'; } bt.disabled = false; };
+  }
   function drawEasy() {
     const host = $('e-groups'); host.textContent = '';
     [['quick', 'They asked you something', 'var(--green)'], ['gift', 'Free product or trip only', 'var(--yellow)'], ['old', 'Old chats you never answered', 'var(--grey)']].forEach(([id, name, c]) => {
@@ -702,7 +712,8 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
         el.innerHTML = '<div class="ftop"><b>' + esc(r.brand) + '</b><a target="_blank" rel="noopener" href="https://www.instagram.com/' + encodeURIComponent(r.handle.replace(/^@/, '')) + '/">' + esc(r.handle) + '</a>' + (e.big ? '<span class="bigtag">Biggest</span>' : '') + (e.when ? '<span class="due">' + esc(e.when) + '</span>' : '') + '</div>' +
           (e.talk || [['them', e.ask]]).map(([w, t]) => w === 'at' ? '<div class="when">' + esc(t) + '</div>' : '<div class="ask' + (w === 'me' ? ' me' : '') + '">' + esc(t) + '</div>').join('') + (e.chat ? '<div class="when" style="color:var(--green);font-weight:600">New message to @' + esc(e.chat) + '</div>' : '') + '<textarea rows="1" aria-label="Your reply to ' + esc(r.brand) + '" placeholder="Your reply">' + esc(store.get('bd-draft:' + r.handle) ?? e.reply) + '</textarea>' +
           (e.need ? '<div class="need">' + esc(e.need) + '</div>' : '') +
-          '<div class="eact"><button type="button" class="copy go">' + (queued() ? 'Send Monday' : e.chat ? 'Send to @' + esc(e.chat) : 'Send') + '</button><a target="_blank" rel="noopener" href="https://ig.me/m/' + h + '">' + (e.chat ? 'Open @' + esc(e.chat) : 'Open chat') + '</a><button type="button" class="nd">Needs a deck</button><button type="button" class="dn">' + 'I replied myself</button><button type="button" class="no">Do not respond</button></div><p class="err" role="alert"></p>';
+          '<div class="eact"><button type="button" class="copy go">' + (queued() ? 'Send Monday' : e.chat ? 'Send to @' + esc(e.chat) : 'Send') + '</button><a target="_blank" rel="noopener" href="https://ig.me/m/' + h + '">' + (e.chat ? 'Open @' + esc(e.chat) : 'Open chat') + '</a><button type="button" class="nd">Needs a deck</button><button type="button" class="dn">' + 'I replied myself</button><button type="button" class="no">Do not respond</button><button type="button" class="tb" aria-expanded="false">Tell Becca something</button></div><p class="err" role="alert"></p><div class="asked" hidden></div><div class="chg" hidden><textarea maxlength="900" aria-label="Note to Becca about ' + esc(r.brand) + '" placeholder="Tell Becca what to do with this one"></textarea><button type="button">Send to Becca</button><p class="err" role="alert"></p></div>';
+        noteBecca(r, el);
         const ta = el.querySelector('textarea');
         ta.oninput = () => { fit(ta); store.set('bd-draft:' + r.handle, ta.value); };
         const go = el.querySelector('.go'); if (go) go.onclick = async () => { if (/\[[^\]]+\]/.test(ta.value)) { el.querySelector('.err').textContent = 'Fill in the part in [brackets] first.'; return; } go.disabled = true; try { await sendReply(r, ta.value); } catch (x) { el.querySelector('.err').textContent = x.message || 'No connection, please try again.'; go.disabled = false; } };
@@ -1018,7 +1029,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
       ta.oninput = () => fit(ta); ta.onchange = () => save(taught[t.id]?.pick || t.guess); show(); host.append(el); fit(ta);
     });
   }
-  teachLeft(); teachApi().then((j) => { taught = j; teachLeft(); easyRows.forEach((r) => { if (j[deckKey(r)]?.pick === 'deck') tapped.add(deckKey(r)); }); if (tapped.size) putDecks(); else drawDecks(); drawAsk(); if (state.tab === 'teach') drawTeach(); }).catch(() => {});
+  teachLeft(); teachApi().then((j) => { taught = j; teachLeft(); easyRows.forEach((r) => { if (j[deckKey(r)]?.pick === 'deck') tapped.add(deckKey(r)); }); if (tapped.size) putDecks(); else drawDecks(); drawAsk(); document.querySelectorAll('#e-groups .ecard').forEach((c) => c.showNote && c.showNote()); if (state.tab === 'teach') drawTeach(); }).catch(() => {});
 
   /* ---------- tooltip ---------- */
   const tip = $('tip');
