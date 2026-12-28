@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta name="page-v" content="2026-12-27k">
+<meta name="page-v" content="2026-12-28a">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -749,7 +749,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   const token = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode((TEST ? 'approve-test:' : 'approve:') + k)))].map((x) => x.toString(16).padStart(2, '0')).join('');
   const approvals = async (body) => { const r = await fetch(API, { method: body ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + token, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body && JSON.stringify(body) }); const j = await r.json(); if (!r.ok) throw new Error(j.error); return j; };
   let appr = null; const apprDraw = [];
-  const queued = () => Date.now() < new Date(2026, 11, 28, 9).getTime();   // Callie, Sat 26 Dec: approve now, sends Monday. Same date in approvals.py HOLD_UNTIL
+  const queued = () => Date.now() < Date.parse('2026-12-28T09:00:00-05:00');   // Callie, Sat 26 Dec: approve now, sends Monday. 9 am New York time, same moment in approvals.py HOLD_UNTIL
   const SAY = {
     approved: () => queued() ? 'Approved. Goes out Monday.' : 'Approved. Sending in a few seconds.', emailing: () => 'Sending the email now.', emailed: () => queued() ? 'Email sent. Instagram message goes out Monday.' : 'Email sent. Instagram message is next.', messaging: () => 'Email sent. Sending the Instagram message now.',
     waiting: (a) => 'Email and Instagram message sent.',
@@ -775,7 +775,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   function drawMonday() {
     const host = $('m-groups'), L = Object.entries(appr || {}).filter(([, a]) => pendA(a)); $('monday-count').textContent = L.length; const tb = document.querySelector('.tab[data-tab="monday"]'); tb.hidden = !queued();
     const was = new Set([...host.querySelectorAll('details[open]')].map((x) => x.dataset.id));
-    host.innerHTML = L.length ? '<div class="group"><div class="group-head" style="--c:var(--green)"><i></i><h2>Goes out Monday from 9 am</h2><span>' + L.length + '</span></div><div class="ecards"></div></div>' : '<div class="allsent"><b>Nothing waiting for Monday</b><p>What you approve this weekend waits here and goes out Monday.</p></div>';
+    host.innerHTML = L.length ? '<div class="group"><div class="group-head" style="--c:var(--green)"><i></i><h2>Goes out Monday from 9 am New York time</h2><span>' + L.length + '</span></div><div class="ecards"></div></div>' : '<div class="allsent"><b>Nothing waiting for Monday</b><p>What you approve this weekend waits here and goes out Monday.</p></div>';
     L.forEach(([id, a]) => {
       const kind = /\.(reply|form)$/.exec(id)?.[1] || 'deck', d = deckRows.find((r) => (r.key || r.handle.replace(/^@/, '').toLowerCase()) === id), x = kind === 'reply' ? easyRows.find((r) => replyKey(r) === id) : kind === 'form' ? formRows.find((r) => formKey(r) === id) : null, to = d && d.deck.to;
       const mail = kind === 'deck' && a.status === 'approved' && a.email !== 'Instagram only' ? a.email : '', dm = kind !== 'form' && a.dm !== 'Email only' ? a.dm : '';
