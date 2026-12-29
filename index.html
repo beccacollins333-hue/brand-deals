@@ -437,7 +437,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   const plural = (n, w) => fmt(n) + ' ' + w + (n === 1 ? '' : 's');
 
   // Opener names: "what a cool brand" plus its emoji, so near-identical lines stay distinguishable.
-  const openerName = (o) => { if (!o) return 'Older thread'; const lead = o.split('!!')[0].trim(); const emo = (o.match(/\p{Extended_Pictographic}️?/gu) || []).pop() || ''; return (lead + ' ' + emo).trim(); };
+  const openerName = (o) => { if (!o) return 'Older thread'; const lead = o.split('!')[0].trim().toLowerCase() + (/\bpaid\b/i.test(o) ? ', paid' : '') + (/concepts/i.test(o) ? ' + concepts' : ''); const emo = (o.match(/\p{Extended_Pictographic}️?/gu) || []).pop() || ''; return (lead + ' ' + emo).trim(); };
   const sourceName = (s) => s.replace(/\s*\(.*\)$/, '') || 'Unknown';
 
   /* ---------- header: level, streak ---------- */
