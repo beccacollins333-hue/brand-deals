@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta name="page-v" content="2026-12-28a">
+<meta name="page-v" content="2027-01-01a">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -948,7 +948,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
         const cb = el.querySelector('.chb');
         if (cb) { // her note goes to <slug>.change; Becca's watcher picks it up, sets pick to done when the deck is updated
           const id = m.slug.replace(/-/g, '_') + '.change', bx = el.querySelector('.chg'), ta = bx.querySelector('textarea'), bt = bx.querySelector('button'), as = el.querySelector('.asked'), dk = 'chg-' + id;
-          const show = () => { const t = taught[id]; as.hidden = !t || !t.note; if (t && t.note) as.innerHTML = '<b>' + (t.pick === 'done' ? 'Done:' : 'Sent to Becca:') + '</b> ' + esc(t.note); }; show();
+          const show = () => { const t = taught[id]; as.hidden = !t || !t.note; if (t && t.note) as.innerHTML = '<b>' + (t.pick === 'done' ? 'Done:' : 'Sent to Becca:') + '</b> ' + esc(t.note) + (t.pick === 'done' && m.answer ? '<br><b>Becca:</b> ' + esc(m.answer) : ''); }; show();
           ta.value = store.get(dk) || ''; const open = (o) => { bx.hidden = !o; cb.setAttribute('aria-expanded', o); }; open(!!ta.value);
           ta.addEventListener('input', () => { store.set(dk, ta.value); bx.querySelector('.err').textContent = ''; });
           cb.onclick = () => { open(bx.hidden); if (!bx.hidden) ta.focus(); };
