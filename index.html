@@ -306,7 +306,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
 @media (max-width:384px){.tabs{padding:0 10px}.tab{font-size:12px}.tab em{margin-left:3px;padding-left:5px;padding-right:5px;font-size:10px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
 .withb{margin-top:34px;border-top:1px solid var(--line2)}.withb>summary{display:flex;align-items:center;gap:9px;min-height:56px;color:var(--dim);font-size:15px;font-weight:500;cursor:pointer;list-style:none}.withb>summary::-webkit-details-marker{display:none}.withb>summary::before{content:"";width:7px;height:7px;border-right:2px solid;border-bottom:2px solid;transform:rotate(-45deg);transition:transform .15s}.withb[open]>summary::before{transform:rotate(45deg)}.withb>summary b{color:var(--mute);font-weight:600}
-#e-ask:not(:empty){margin-top:34px}.rcard .chg{margin-top:12px}
+#e-ask:not(:empty){margin-top:34px}.rcard .chg{margin-top:12px}.chg button.nd{background:none;color:inherit;border:1px solid rgba(255,255,255,.22)}
 .what{margin:4px 0 18px}.what h3{margin:0 0 10px;font-size:15px;font-weight:600;color:var(--fg)}.what ul{margin:0;padding:0;list-style:none;display:grid;gap:12px}.what li{display:grid;grid-template-columns:132px minmax(0,1fr);gap:14px;align-items:start}.what li>div:only-child{grid-column:1/-1}.what img{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:8px}.what b{color:var(--fg);font-size:14.5px;font-weight:600}.what p{margin:4px 0 0;color:var(--text);font-size:14px;line-height:1.5}#x-final:not(:empty)+#x-groups:not(:empty){margin-top:38px}
 @media (max-width:640px){.what li{grid-template-columns:104px minmax(0,1fr);gap:12px}}
 .tier{grid-column:1/-1;margin:18px 0 -2px;color:var(--fg);font-size:16px;font-weight:500}.tier:first-child{margin-top:0}
@@ -681,13 +681,18 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   }
 
   /* ---------- reply now ---------- */
+  let taught = {}; const askId = (r) => 'ask_' + (r.handle || r.brand).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') + '.change';
   const easyRows = deals.filter((d) => d.easy);
   const ekey = (r) => 'bd-done:' + r.handle + ':' + r.easy.ask.slice(0, 60);
   /* Needs a deck (Callie, 25 Dec): her tap moves the brand to Decks at once, on every device. needsdeck.py then adds it to the real list. */
   const tapped = new Set(), deckKey = (r) => r.handle.replace(/^@/, '').toLowerCase() + '.deck';
-  const isDone = (r) => store.get(ekey(r)) === '1' || !!sentReply(r) || tapped.has(deckKey(r));
+  /* Send to Becca = off her list at once, and it stays off once Becca is done (Callie, 2 Jan: Ryze came back). It only returns when the card itself has something new: data.since is when its text last changed (publish.py). */
+  const told = (r) => { const t = taught[askId(r)]; return !!t && (t.pick === 'change' || (t.pick === 'done' && !!t.note && t.at > ((data.since || {})[r.handle.replace(/^@/, '').toLowerCase()] || ''))); };
+  /* Do not respond / I replied myself count on every device, not only the one she tapped (2 Jan) */
+  const closed = (r) => ['.skip', '.self'].some((x) => { const t = taught[replyKey(r).replace(/\.reply$/, x)]; return !!t && t.pick === x.slice(1) && t.at > ((data.since || {})[r.handle.replace(/^@/, '').toLowerCase()] || ''); });
+  const isDone = (r) => (store.get(ekey(r)) ?? (closed(r) ? '1' : '0')) === '1' || !!sentReply(r) || tapped.has(deckKey(r)) || told(r);
   const putDecks = () => { for (let i = making.length; i--;) if (making[i].mine) making.splice(i, 1);
-    easyRows.filter((r) => tapped.has(deckKey(r)) && !making.some((m) => '.' + m.handle.toLowerCase() === '.' + r.handle.toLowerCase())).forEach((r) => making.push({ mine: true, brand: r.brand, handle: r.handle, kind: 'deck', next: 'I make the deck, you review it here, then you approve the message before it goes out.', talk: r.easy.talk || [['them', r.easy.ask]], slug: '' })); drawEasy(); drawDecks(); };
+    easyRows.concat(rest.filter((r) => r.handle && ['ask', 'new'].includes(r.where))).filter((r) => tapped.has(deckKey(r)) && !making.some((m) => '.' + m.handle.toLowerCase() === '.' + r.handle.toLowerCase())).forEach((r) => making.push({ mine: true, brand: r.brand, handle: r.handle, kind: 'deck', next: 'I make the deck, you review it here, then you approve the message before it goes out.', talk: r.easy ? r.easy.talk || [['them', r.easy.ask]] : [['them', r.line]], slug: '' })); drawEasy(); drawDecks(); };
   const deckTap = async (r, pick) => { await teachApi({ action: 'teach', id: deckKey(r), pick, note: r.brand }); tapped[pick === 'deck' ? 'add' : 'delete'](deckKey(r)); putDecks(); };
   const fit = (t) => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
   function countEasy() {
@@ -699,7 +704,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   const rnd = (r) => r.easy.round > 1 ? '..' + r.easy.round : '';
   const replyKey = (r) => r.handle.replace(/^@/, '').toLowerCase() + rnd(r) + '.reply';
   let sentReply = () => null, sendReply = null;
-  /* Tell Becca something (Callie, 27 Dec): her note about a reply goes to ask_<handle>.change, the same place as "I need your answer"; changes.py wakes Becca. The card stays until she sends or closes it. */
+  /* Tell Becca something (Callie, 27 Dec): her note about a reply goes to ask_<handle>.change, the same place as "I need your answer"; changes.py wakes Becca. The card leaves as soon as she sends the note (2 Jan). */
   function noteBecca(r, el) {
     const id = askId(r), dk = 'tb-' + id, tb = el.querySelector('.tb'), bx = el.querySelector('.chg'), nt = bx.querySelector('textarea'), bt = bx.querySelector('button'), er = bx.querySelector('.err'), as = el.querySelector('.asked');
     const show = el.showNote = () => { const t = taught[id]; as.hidden = !t || !t.note; if (t && t.note) as.innerHTML = '<b>' + (t.pick === 'done' ? 'Done:' : 'Sent to Becca:') + '</b> ' + esc(t.note); }; show();
@@ -707,7 +712,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
     nt.oninput = () => { store.set(dk, nt.value); er.textContent = ''; };
     tb.onclick = () => { open(bx.hidden); if (!bx.hidden) nt.focus(); };
     bt.onclick = async () => { const v = nt.value.trim(), t = taught[id]; if (!v) { er.textContent = 'Write your note first.'; return; } bt.disabled = true;
-      try { taught = await teachApi({ action: 'teach', id, pick: 'change', note: (t && t.pick === 'change' && t.note ? t.note + '\n' : '') + v }) || taught; nt.value = ''; store.set(dk, ''); open(false); show(); toast(r.brand + ': sent to Becca', async () => { taught = await teachApi({ action: 'teach', id, pick: 'done', note: '' }) || taught; show(); }); } catch (x) { er.textContent = 'Not saved, please try again.'; } bt.disabled = false; };
+      try { taught = await teachApi({ action: 'teach', id, pick: 'change', note: (t && t.pick === 'change' && t.note ? t.note + '\n' : '') + v }) || taught; nt.value = ''; store.set(dk, ''); open(false); nt.blur(); drawEasy(); toast(r.brand + ': sent to Becca', async () => { taught = await teachApi({ action: 'teach', id, pick: 'done', note: '' }) || taught; drawEasy(); }); } catch (x) { er.textContent = 'Not saved, please try again.'; } bt.disabled = false; };
   }
   function drawEasy() {
     const host = $('e-groups'); host.textContent = '';
@@ -729,7 +734,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
         const nd = el.querySelector('.nd'); nd.onclick = async () => { nd.disabled = true; try { await deckTap(r, 'deck'); } catch (x) { el.querySelector('.err').textContent = 'Not saved, please try again.'; nd.disabled = false; return; }
           toast(r.brand + ' moved to Decks', async () => { await deckTap(r, 'undo'); }); };
         el.querySelector('.no').onclick = () => { store.set(ekey(r), '1'); teachApi({ action: 'teach', id: replyKey(r).replace(/\.reply$/, '.skip'), pick: 'skip', note: '' }).catch(() => {}); drawEasy(); toast(r.brand + ' removed, no reply', async () => { store.set(ekey(r), '0'); await teachApi({ action: 'teach', id: replyKey(r).replace(/\.reply$/, '.skip'), pick: 'undo', note: '' }); drawEasy(); }); };
-        el.querySelector('.dn').onclick = () => { store.set(ekey(r), '1'); teachApi({ action: 'teach', id: replyKey(r).replace(/\.reply$/, '.self'), pick: 'self', note: '' }).catch(() => {}); drawEasy(); toast(r.brand + ' marked as answered', async () => { store.set(ekey(r), '0'); drawEasy(); }); };
+        el.querySelector('.dn').onclick = () => { store.set(ekey(r), '1'); teachApi({ action: 'teach', id: replyKey(r).replace(/\.reply$/, '.self'), pick: 'self', note: '' }).catch(() => {}); drawEasy(); toast(r.brand + ' marked as answered', async () => { store.set(ekey(r), '0'); await teachApi({ action: 'teach', id: replyKey(r).replace(/\.reply$/, '.self'), pick: 'undo', note: '' }); drawEasy(); }); };
         g.querySelector('.ecards').append(el);
       });
       host.append(g);
@@ -984,11 +989,12 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   }
 
   /* ---------- forms to fill (Callie, 25 Dec): every answer prefilled from forms.json, she approves, Becca submits ---------- */
-  const askId = (r) => 'ask_' + (r.handle || r.brand).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') + '.change', askRows = () => rest.filter((r) => ['ask', 'new'].includes(r.where) && taught[askId(r)]?.pick !== 'change');
+  const askRows = () => rest.filter((r) => ['ask', 'new'].includes(r.where) && !told(r) && !(r.handle && tapped.has(deckKey(r))));
   function drawAsk() {
     const host = $('e-ask'), rows = askRows(); $('easy-count').textContent = +$('e-left').textContent + rows.length; if (host.contains(document.activeElement) && document.activeElement.tagName === 'TEXTAREA') return; host.textContent = ''; if (!rows.length) return;
-    const g = restGroup('I need your answer', 'var(--yellow)', rows); [...g.querySelectorAll('.ecard')].forEach((el, i) => { const r = rows[i], id = askId(r), dk = 'ans-' + id, b = document.createElement('div'); b.className = 'chg'; b.innerHTML = '<textarea maxlength="900" aria-label="Your answer about ' + esc(r.brand) + '" placeholder="Your answer"></textarea><button type="button">Send to Becca</button><p class="err" role="alert"></p>'; el.append(b);
+    const g = restGroup('I need your answer', 'var(--yellow)', rows); [...g.querySelectorAll('.ecard')].forEach((el, i) => { const r = rows[i], id = askId(r), dk = 'ans-' + id, b = document.createElement('div'); b.className = 'chg'; b.innerHTML = '<textarea maxlength="900" aria-label="Your answer about ' + esc(r.brand) + '" placeholder="Your answer"></textarea><button type="button">Send to Becca</button>' + (r.handle ? '<button type="button" class="nd">Needs a deck</button>' : '') + '<p class="err" role="alert"></p>'; el.append(b);
       const ta = b.querySelector('textarea'), er = b.querySelector('.err'); ta.value = store.get(dk) || ''; ta.oninput = () => { store.set(dk, ta.value); er.textContent = ''; };
+      const nd = b.querySelector('.nd'); if (nd) nd.onclick = async () => { nd.disabled = true; const v = ta.value.trim(); try { if (v) { taught = await teachApi({ action: 'teach', id, pick: 'change', note: v }) || taught; store.set(dk, ''); } ta.blur(); await deckTap(r, 'deck'); toast(r.brand + ' moved to Decks', async () => { await deckTap(r, 'undo'); }); } catch (x) { er.textContent = 'Not saved, please try again.'; nd.disabled = false; } };
       b.querySelector('button').onclick = async (e) => { const v = ta.value.trim(); if (!v) { er.textContent = 'Write your answer first.'; return; } e.target.disabled = true; try { taught = await teachApi({ action: 'teach', id, pick: 'change', note: v }) || taught; store.set(dk, ''); ta.blur(); drawAsk(); toast(r.brand + ': sent to Becca', async () => { taught = await teachApi({ action: 'teach', id, pick: 'done', note: '' }) || taught; drawAsk(); }); } catch (x) { er.textContent = 'Not saved, please try again.'; e.target.disabled = false; } }; });
     host.append(g);
   }
@@ -1024,7 +1030,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
   }
   /* ---------- teach (Callie, 25 Dec): her follow-up for each kind of reply. Read by tools/brand-dashboard/teach.py ---------- */
   const PICKS = [['deck', 'Create a deck'], ['you', 'I answer'], ['draft', 'Becca drafts, I approve'], ['form', 'Becca fills in the form, I check it'], ['thank', 'Thank them, no further'], ['leave', 'Leave it']];
-  const teachRows = data.teach || []; let taught = {};
+  const teachRows = data.teach || [];
   const teachApi = async (body) => { const r = await fetch(API + '?teach=1', { method: body ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + token, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body && JSON.stringify(body) }); const j = await r.json(); if (!r.ok) throw new Error(j.error); return j; };
   const teachLeft = () => { const c = $('teach-count'); if (c) c.textContent = teachRows.filter((t) => !t.told && !taught[t.id]).length; };
   function drawTeach() {
@@ -1038,7 +1044,7 @@ h1{margin-top:8px;color:var(--fg);font-size:30px;font-weight:500;letter-spacing:
       ta.oninput = () => fit(ta); ta.onchange = () => save(taught[t.id]?.pick || t.guess); show(); host.append(el); fit(ta);
     });
   }
-  teachLeft(); teachApi().then((j) => { taught = j; teachLeft(); easyRows.forEach((r) => { if (j[deckKey(r)]?.pick === 'deck') tapped.add(deckKey(r)); }); if (tapped.size) putDecks(); else drawDecks(); drawAsk(); document.querySelectorAll('#e-groups .ecard').forEach((c) => c.showNote && c.showNote()); if (state.tab === 'teach') drawTeach(); }).catch(() => {});
+  teachLeft(); teachApi().then((j) => { taught = j; teachLeft(); easyRows.forEach((r) => { if (j[deckKey(r)]?.pick === 'deck') tapped.add(deckKey(r)); }); rest.forEach((r) => { const d = r.handle && j[deckKey(r)]; if (d && d.pick === 'deck' && d.at > ((data.since || {})[r.handle.replace(/^@/, '').toLowerCase()] || '')) tapped.add(deckKey(r)); }); if (tapped.size) putDecks(); else { drawEasy(); drawDecks(); } drawAsk(); document.querySelectorAll('#e-groups .ecard').forEach((c) => c.showNote && c.showNote()); if (state.tab === 'teach') drawTeach(); }).catch(() => {});
 
   /* ---------- tooltip ---------- */
   const tip = $('tip');
